@@ -26,7 +26,9 @@ export function useCutoff(cutoff: string, serverOpen = true) {
   // Before the first client render the time is unknown, so trust what the server said.
   if (now === null) return { open: serverOpen, label, remaining: "" };
 
-  const minutes = h * 60 + m - now;
+  // 12:00 AM means the end of the day (midnight), not the start of it.
+  const target = h * 60 + m === 0 ? 24 * 60 : h * 60 + m;
+  const minutes = target - now;
   if (minutes <= 0) return { open: false, label, remaining: "" };
   const remaining = minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m left` : `${minutes}m left`;
   return { open: true, label, remaining };

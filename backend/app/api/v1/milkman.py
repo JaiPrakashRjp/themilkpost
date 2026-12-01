@@ -62,7 +62,12 @@ def update_profile(data: ProfileIn, user: MilkmanUser, db: DB) -> ProfileOut:
         m.address = data.address.strip() or None
     if data.cutoff is not None:
         hour, minute = map(int, data.cutoff.split(":"))
-        m.order_cutoff = time(hour, minute)
+        chosen = time(hour, minute)
+        # Just after midnight would keep ordering closed for almost the whole day, which is never what is meant.
+        if time(0, 0) < chosen < time(6, 0):
+            raise HTTPException(422, "A time just after midnight would keep ordering closed most of the day. "
+                                     "Choose 12:00 AM (midnight, open all day) or a time from 6:00 AM on.")
+        m.order_cutoff = chosen
     db.commit()
     return _profile(user, m)
 

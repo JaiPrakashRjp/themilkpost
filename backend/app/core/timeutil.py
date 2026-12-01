@@ -15,7 +15,12 @@ def tomorrow() -> date:
 
 
 def ordering_open(cutoff: time) -> bool:
-    """Orders for tomorrow are accepted until the milkman's cutoff time today."""
+    """Orders for tomorrow are accepted until the milkman's cutoff time today.
+
+    A cutoff of exactly 12:00 AM (00:00) means the end of the day: ordering stays open until midnight.
+    Without this it would read as the start of the day and be closed at every hour."""
+    if cutoff == time(0, 0):
+        return True
     return now_ist().time() < cutoff
 
 

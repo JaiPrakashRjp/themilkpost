@@ -64,7 +64,7 @@ export default function SettingsPage() {
               <input className={inputCls} value={address} maxLength={300} onChange={(e) => setAddress(e.target.value)} />
             </Field>
             <Field label="Order cutoff time"
-              hint="Customers can order for tomorrow morning only until this time each day (Indian time).">
+              hint="Customers can order for tomorrow morning only until this time each day (Indian time). 12:00 AM means midnight, so ordering stays open all day.">
               <input type="time" className={inputCls} value={cutoff} onChange={(e) => setCutoff(e.target.value)} />
             </Field>
             {error && <ErrorNote message={error} />}
