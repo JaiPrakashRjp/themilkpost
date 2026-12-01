@@ -1,0 +1,127 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: #fff;
+  color: #0a0a0a;
+}
+
+::selection {
+  background: #0a0a0a;
+  color: #fff;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* Keeps content clear of the fixed bottom bars and the phone's home indicator. */
+.pb-safe {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 0px);
+}
+
+/* ---- Buttons ----------------------------------------------------------------------------------
+   A simple hover or press is CSS (cheap, instant). The fill sweeps up from the bottom on hover
+   and the button gives a little on press. GSAP is kept for the bigger choreography. */
+@layer components {
+  .btn {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 9999px;
+    border: 2px solid #0a0a0a;
+    font-weight: 700;
+    transition: color 0.2s ease-out, transform 0.12s ease-out;
+  }
+  .btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 0.35s cubic-bezier(0.215, 0.61, 0.355, 1); /* power3.out */
+  }
+  .btn-primary {
+    background: #0a0a0a;
+    color: #fff;
+  }
+  .btn-primary::before {
+    background: #fff;
+  }
+  .btn-ghost {
+    background: #fff;
+    color: #0a0a0a;
+  }
+  .btn-ghost::before {
+    background: #0a0a0a;
+  }
+  .btn:disabled {
+    background: #e5e5e5;
+    border-color: #e5e5e5;
+    color: #6b6b6b;
+    cursor: not-allowed;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn:focus-visible {
+    outline: 3px solid #0a0a0a;
+    outline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .btn-primary:hover:not(:disabled) {
+      color: #0a0a0a;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      color: #fff;
+    }
+    .btn:hover:not(:disabled)::before {
+      transform: scaleY(1);
+    }
+  }
+}
+
+/* ---- The logo fills like a bottle being filled ------------------------------------------------------
+   The start state (an empty drop) lives in CSS so the full logo never flashes before GSAP takes over. */
+.mark-draw {
+  clip-path: inset(100% 0% 0% 0%);
+}
+
+/* Sign-in and register render on the server, so their elements start hidden until GSAP raises
+   them. If scripts never run, a CSS fallback shows everything after 3 seconds. */
+.rv-hide {
+  opacity: 0;
+  animation: rv-safe 0.01s 3s forwards;
+}
+@keyframes rv-safe {
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- Reduced motion: no drawing, no movement, nothing waits to appear ------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .mark-draw {
+    clip-path: none !important;
+  }
+  .rv-hide {
+    opacity: 1 !important;
+  }
+}

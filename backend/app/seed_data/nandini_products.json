@@ -1,0 +1,482 @@
+[
+ {
+  "source_id": 1,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Pasteurised Toned Milk",
+  "size": "500 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Toned_Milk_500ml_BIMUL_2_Product_image_7e6b6069f8.jpg"
+ },
+ {
+  "source_id": 2,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Double Toned Milk",
+  "size": "500 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_DTM_500_ml_Mother_Dairy_Front_d6377c2867.png"
+ },
+ {
+  "source_id": 3,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Homogenised Cow's Pure Milk",
+  "size": "500 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_HCM_500_ml_BAMUL_front_9b2b553c71.png"
+ },
+ {
+  "source_id": 4,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Samrudhi Pasteurized Full Cream Milk",
+  "size": "1 L",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Samrudhi_1_Litre_BIMUL_2_product_image_a61822bee7.jpg"
+ },
+ {
+  "source_id": 5,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Special Toned Milk",
+  "size": "250 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Special_Toned_Milk_BIMUL_250ml_3_Front_ab4f4cca94.jpg"
+ },
+ {
+  "source_id": 6,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Shubham Gold Milk",
+  "size": "1 L",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Shubham_1_Litre_BAMUL_front_9c6d1fa209.png"
+ },
+ {
+  "source_id": 7,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Desi Cow Milk",
+  "size": "500 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_m7_0bd988a567.png"
+ },
+ {
+  "source_id": 18,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Homogenised Toned Milk",
+  "size": "500 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_HTM_500_ml_BIMUL_1_d2553c4d12.png"
+ },
+ {
+  "source_id": 39,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Shubham Pasteurised Homogenised Standardised Milk",
+  "size": "500 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_HSTD_500_ml_BIMUL_1_60fbc0d70c.png"
+ },
+ {
+  "source_id": 40,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Buffalo Milk",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_BM_00cef69c50.PNG"
+ },
+ {
+  "source_id": 43,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Good Life Milk",
+  "size": "1 L",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_GL_1000ml_TBA_1f32f1ba77.jpg"
+ },
+ {
+  "source_id": 44,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Slim Good Life Milk",
+  "size": "1 L",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Slim_1000ml_Plus_TBA_0e9bdbccd3.jpg"
+ },
+ {
+  "source_id": 45,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Good Life Gold",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_IMG_20210904_WA_0025_82b000c92f.jpg"
+ },
+ {
+  "source_id": 46,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Smart Double Toned Milk",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_IMG_20210625_WA_0026_e3a7de6ce6.jpg"
+ },
+ {
+  "source_id": 47,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Trupti Toned Milk",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Trupti_Toned_Milk_2_Product_Image_0d4ada65cf.jpg"
+ },
+ {
+  "source_id": 48,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Healthy Life Toned Milk",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Healthy_Life_Lite_Toned_Milk_2_product_front_db679166e7.jpg"
+ },
+ {
+  "source_id": 88,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "Santhrupthi Milk",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Santhrupthi_500_01_51cd65c48b.png"
+ },
+ {
+  "source_id": 89,
+  "category": "Milk",
+  "brand": "Nandini",
+  "name": "N-PRO Milk",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Front_Angle_Image_ebe2d4a1b9.jpg"
+ },
+ {
+  "source_id": 27,
+  "category": "Curd",
+  "brand": "Nandini",
+  "name": "Probiotic Curd",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Probiotic_Curd_Lid_2de91f5afa.png"
+ },
+ {
+  "source_id": 28,
+  "category": "Curd",
+  "brand": "Nandini",
+  "name": "Set Curd",
+  "size": "400 g",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Set_Curd_2_400g_Product_Image_7c543eb666.jpg"
+ },
+ {
+  "source_id": 29,
+  "category": "Curd",
+  "brand": "Nandini",
+  "name": "Curd",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Curd_Kannada_09_728cdb71ec.png"
+ },
+ {
+  "source_id": 41,
+  "category": "Curd",
+  "brand": "Nandini",
+  "name": "Curd Lite",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Nandini_Curd_Lite_500g_Front_c5a8ffe7ea.png"
+ },
+ {
+  "source_id": 42,
+  "category": "Curd",
+  "brand": "Nandini",
+  "name": "Premium Curd",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_IMG_20241109_WA_0005_a4fd634297.jpg"
+ },
+ {
+  "source_id": 84,
+  "category": "Buttermilk",
+  "brand": "Nandini",
+  "name": "Probiotic Buttermilk",
+  "size": "200 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Pro_Biotic_500ml_1247ca78e5.png"
+ },
+ {
+  "source_id": 84,
+  "category": "Buttermilk",
+  "brand": "Nandini",
+  "name": "Probiotic Buttermilk",
+  "size": "500 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Pro_Biotic_500ml_1247ca78e5.png"
+ },
+ {
+  "source_id": 85,
+  "category": "Buttermilk",
+  "brand": "Nandini",
+  "name": "Refreshing Spiced Buttermilk",
+  "size": "200 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Buttermilk_200ml_KOMUL_01_d86777fda2.png"
+ },
+ {
+  "source_id": 86,
+  "category": "Buttermilk",
+  "brand": "Nandini",
+  "name": "Mango Lassi",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Mango_Lassi_180_ml_Front_cd608ff0a4.png"
+ },
+ {
+  "source_id": 87,
+  "category": "Buttermilk",
+  "brand": "Nandini",
+  "name": "Sweet Lassi",
+  "size": "130 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Sweet_Lassi_200ml_Front_38cc435d2d.png"
+ },
+ {
+  "source_id": 87,
+  "category": "Buttermilk",
+  "brand": "Nandini",
+  "name": "Sweet Lassi",
+  "size": "200 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Sweet_Lassi_200ml_Front_38cc435d2d.png"
+ },
+ {
+  "source_id": 90,
+  "category": "Buttermilk",
+  "brand": "Nandini",
+  "name": "Probiotic Mango Lassi",
+  "size": "160 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_mango_Lassi_160ml_01_cc6edcd6c6.png"
+ },
+ {
+  "source_id": 91,
+  "category": "Buttermilk",
+  "brand": "Nandini",
+  "name": "Probiotic Strawberry Lassi",
+  "size": "160 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Strawberry_Lassi_160ml_01_fbfd6fdb08.png"
+ },
+ {
+  "source_id": 92,
+  "category": "Buttermilk",
+  "brand": "Nandini",
+  "name": "Ragi Ambali",
+  "size": "500 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Ragi_Ambali_500ml_a8d9bed186.jpg"
+ },
+ {
+  "source_id": 15,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Salted Butter",
+  "size": "100 g",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_front_fed5b7f4e6.jpg"
+ },
+ {
+  "source_id": 15,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Salted Butter",
+  "size": "500 g",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_front_fed5b7f4e6.jpg"
+ },
+ {
+  "source_id": 16,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Unsalted Butter",
+  "size": "200 g",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Nandini_Butter_Unsalted_200g_Front_render_ec8d3cd73b.png"
+ },
+ {
+  "source_id": 16,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Unsalted Butter",
+  "size": "500 g",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Nandini_Butter_Unsalted_200g_Front_render_ec8d3cd73b.png"
+ },
+ {
+  "source_id": 17,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Butter Chiplets",
+  "size": "1 kg",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Butter_Chiplet_Render_Shoot_57449bcfec.png"
+ },
+ {
+  "source_id": 19,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Fresh Paneer",
+  "size": "1 kg",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_paneer_1_kg_01_3456daffc8.png"
+ },
+ {
+  "source_id": 19,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Fresh Paneer",
+  "size": "200 g",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_paneer_1_kg_01_3456daffc8.png"
+ },
+ {
+  "source_id": 19,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Fresh Paneer",
+  "size": "500 g",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_paneer_1_kg_01_3456daffc8.png"
+ },
+ {
+  "source_id": 51,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Goodlife Buttery Spread",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Buttery_Spread_Lid_b0b27d348b.png"
+ },
+ {
+  "source_id": 53,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Medium Fat Paneer",
+  "size": "200 g",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Front_Angle_Image_0cbbb5f9e0.png"
+ },
+ {
+  "source_id": 54,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Buffalo Paneer",
+  "size": "1 kg",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Buffalo_Milk_Paneer_500g_2_product_image_019e6b5996.jpg"
+ },
+ {
+  "source_id": 54,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Buffalo Paneer",
+  "size": "200 g",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Buffalo_Milk_Paneer_500g_2_product_image_019e6b5996.jpg"
+ },
+ {
+  "source_id": 54,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Buffalo Paneer",
+  "size": "500 g",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Buffalo_Milk_Paneer_500g_2_product_image_019e6b5996.jpg"
+ },
+ {
+  "source_id": 55,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Fresh Paneer Thermo Pack",
+  "size": "1 kg",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_paneer_500g_2025_01_07aa0ef4ae.jpg"
+ },
+ {
+  "source_id": 55,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Fresh Paneer Thermo Pack",
+  "size": "200 g",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_paneer_500g_2025_01_07aa0ef4ae.jpg"
+ },
+ {
+  "source_id": 55,
+  "category": "Paneer & Butter",
+  "brand": "Nandini",
+  "name": "Fresh Paneer Thermo Pack",
+  "size": "500 g",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_paneer_500g_2025_01_07aa0ef4ae.jpg"
+ },
+ {
+  "source_id": 8,
+  "category": "Ghee",
+  "brand": "Nandini",
+  "name": "Ghee",
+  "size": "500 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_ghee_500_1_48c0d0846a.png"
+ },
+ {
+  "source_id": 9,
+  "category": "Ghee",
+  "brand": "Nandini",
+  "name": "Ghee",
+  "size": "200 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_ghee_200_1_844c0a172d.png"
+ },
+ {
+  "source_id": 10,
+  "category": "Ghee",
+  "brand": "Nandini",
+  "name": "Ghee",
+  "size": "1 L",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_ghee_1000_1_ee0121d4c4.png"
+ },
+ {
+  "source_id": 13,
+  "category": "Ghee",
+  "brand": "Nandini",
+  "name": "Ghee Sachets",
+  "size": "100 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_100ml_1_ac16fa6ac2.png"
+ },
+ {
+  "source_id": 13,
+  "category": "Ghee",
+  "brand": "Nandini",
+  "name": "Ghee Sachets",
+  "size": "50 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_100ml_1_ac16fa6ac2.png"
+ },
+ {
+  "source_id": 14,
+  "category": "Ghee",
+  "brand": "Nandini",
+  "name": "Desi Cow Jar",
+  "size": "Standard",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_500_1_780d4841e7.png"
+ },
+ {
+  "source_id": 49,
+  "category": "Ghee",
+  "brand": "Nandini",
+  "name": "Pet Jars Ghee",
+  "size": "1 L",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Front_Angle_Image_cbd44ff2c4.png"
+ },
+ {
+  "source_id": 49,
+  "category": "Ghee",
+  "brand": "Nandini",
+  "name": "Pet Jars Ghee",
+  "size": "200 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Front_Angle_Image_cbd44ff2c4.png"
+ },
+ {
+  "source_id": 49,
+  "category": "Ghee",
+  "brand": "Nandini",
+  "name": "Pet Jars Ghee",
+  "size": "500 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Front_Angle_Image_cbd44ff2c4.png"
+ },
+ {
+  "source_id": 50,
+  "category": "Ghee",
+  "brand": "Nandini",
+  "name": "Good Life Ghee",
+  "size": "1 L",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Front_Angle_Image_405bfce449.png"
+ },
+ {
+  "source_id": 50,
+  "category": "Ghee",
+  "brand": "Nandini",
+  "name": "Good Life Ghee",
+  "size": "500 ml",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_Front_Angle_Image_405bfce449.png"
+ },
+ {
+  "source_id": 304,
+  "category": "Ghee",
+  "brand": "Nandini",
+  "name": "Ghee Tin",
+  "size": "1 kg",
+  "image_url": "https://d7jdufborvf66.cloudfront.net/small_8906036673411_1_9aedebbc8f.png"
+ }
+]
