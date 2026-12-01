@@ -70,31 +70,23 @@ jobs:
           npx tsc --noEmit
           npm run build
 
-  # ── 2. Deploy: main → /opt/milkpost (production), dev → /opt/milkpost-dev ──
-  # Its own folders, ports, services and database, so it can share a server with other apps.
+  # ── 2. Deploy: only the main branch goes to the server, as the one real site in /opt/milkpost ──
+  # A push to dev still runs the check above, but never touches the server.
+  # Its own folder, ports, services and database, so it can share a server with other apps.
   deploy:
     needs: check
-    if: github.ref_name == 'main' || github.ref_name == 'dev'
+    if: github.ref_name == 'main'
     runs-on: ubuntu-latest
     steps:
       - name: Resolve environment
         id: env
         run: |
-          if [ "${{ github.ref_name }}" = "main" ]; then
-            echo "dir=/opt/milkpost"            >> $GITHUB_OUTPUT
-            echo "name=milkpost"                >> $GITHUB_OUTPUT
-            echo "api=8300"                     >> $GITHUB_OUTPUT
-            echo "web=3300"                     >> $GITHUB_OUTPUT
-            echo "env=prod"                     >> $GITHUB_OUTPUT
-            echo "domain=${{ vars.DOMAIN }}"    >> $GITHUB_OUTPUT
-          else
-            echo "dir=/opt/milkpost-dev"        >> $GITHUB_OUTPUT
-            echo "name=milkpost-dev"            >> $GITHUB_OUTPUT
-            echo "api=8310"                     >> $GITHUB_OUTPUT
-            echo "web=3310"                     >> $GITHUB_OUTPUT
-            echo "env=dev"                      >> $GITHUB_OUTPUT
-            echo "domain=${{ vars.DEV_DOMAIN }}" >> $GITHUB_OUTPUT
-          fi
+          echo "dir=/opt/milkpost"         >> $GITHUB_OUTPUT
+          echo "name=milkpost"             >> $GITHUB_OUTPUT
+          echo "api=8300"                  >> $GITHUB_OUTPUT
+          echo "web=3300"                  >> $GITHUB_OUTPUT
+          echo "env=prod"                  >> $GITHUB_OUTPUT
+          echo "domain=${{ vars.DOMAIN }}" >> $GITHUB_OUTPUT
 
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
@@ -129,10 +121,6 @@ jobs:
             pip install -q -r backend/requirements.txt
             cd backend
             alembic upgrade head
-            # dev only: keep the normal test accounts and their demo prices up to date (it refuses to run on main)
-            if [ "${{ steps.env.outputs.env }}" = "dev" ]; then
-              python -m app.scripts.seed_demo
-            fi
             cd ..
 
             # Website: build with the server's frontend/.env.production.local (BACKEND_URL is read at build time)

@@ -71,38 +71,47 @@ Set `JWT_SECRET` in `backend/.env` first: `python -c "import secrets; print(secr
 
 ## Deploying to the server
 
-Two sites, one per branch. Pushing to a branch checks the code and then deploys it (`.github/workflows/deploy.yml`):
+There is **one site on the server: the real one, deployed from the `main` branch** (`.github/workflows/deploy.yml`).
+The `dev` branch is for working on changes. A push to `dev` runs the checks but never touches the server.
 
-| | Main (real) | Dev (testing) |
-|---|---|---|
-| Branch | `main` | `dev` |
-| Folder | `/opt/milkpost` | `/opt/milkpost-dev` |
-| API / website ports | 8300 / 3300 | 8310 / 3310 |
-| Services | `milkpost-api`, `milkpost-web` | `milkpost-dev-api`, `milkpost-dev-web` |
-| Database | `milkpost` | `milkpost_dev` |
-| Pictures the admin uploads | `/var/lib/milkpost` | `/var/lib/milkpost-dev` |
-| Address with no domain | `http://<server-ip>:8301` | `http://<server-ip>:8311` |
-| Address with a domain | `http://<DOMAIN>` (then `certbot` for HTTPS) | `http://<DEV_DOMAIN>` |
-| Accounts | real ones only; the demo accounts can never be created (`APP_ENV=production`) | the normal test accounts, refreshed on every deploy |
+| | The server site (`main`) |
+|---|---|
+| Folder | `/opt/milkpost` |
+| API / website ports (private) | 8300 / 3300 |
+| Services | `milkpost-api`, `milkpost-web` |
+| Database | `milkpost` |
+| Pictures the admin uploads | `/var/lib/milkpost` |
+| Address with no domain | `http://<server-ip>:8301` |
+| Address with a domain | `http://<DOMAIN>` (then `certbot` for HTTPS) |
+| Accounts | real ones only; the demo accounts can never be created there (`APP_ENV=production`) |
 
-**The check** (before any deploy): installs the backend, runs every migration on a throwaway PostgreSQL, confirms the
-models match the migrations, runs `backend/tests/smoke_check.py` (signs in as each role and loads the main screens),
-then installs the website from the lockfile, type-checks and builds it. A failure stops the deploy.
+The test accounts (`seed_demo`) are for your own computer only.
+
+**The check** (on every push to `main` or `dev`): installs the backend, runs every migration on a throwaway PostgreSQL,
+confirms the models match the migrations, runs `backend/tests/smoke_check.py` (signs in as each role and loads the main
+screens), then installs the website from the lockfile, type-checks and builds it. A failure stops the deploy.
 
 **One-time setup**
-1. Put the code on GitHub with two branches, `main` and `dev`. (A private repository needs a read-only deploy key or token
-   set up on the server so it can clone it.)
+1. Put the code on GitHub. A private repository needs a read-only **deploy key** on the server so it can clone it
+   (Settings, Deploy keys), with a `github-milkpost` entry in the server's `~/.ssh/config` that points at that key.
 2. In the repository, Settings, Secrets and variables, Actions: add the secrets `SERVER_HOST`, `SERVER_USER` (root, or a
-   user that can run `systemctl`) and `SERVER_SSH_KEY`, and the variables `DOMAIN` and `DEV_DOMAIN`.
-3. The server needs Python 3.12, Node 20+, PostgreSQL, nginx, git and curl. The first push to each branch runs
+   user that can run `systemctl`) and `SERVER_SSH_KEY`, and, if you have a domain, the variable `DOMAIN`.
+3. The server needs Python 3.12, Node 20+, PostgreSQL, nginx, git and curl. The first push to `main` runs
    `deploy/setup-server.sh`, which creates the folder, database, `backend/.env` (with new secrets), the services and the
    nginx site, and limits sign-in and sign-up to 30 a minute per visitor.
-4. Point each domain at the server, then turn on HTTPS: `sudo certbot --nginx -d <domain>`.
-5. On main, create the real admin: `cd /opt/milkpost/backend && sudo -u www-data ../venv/bin/python -m app.scripts.create_admin --name "Your Name" --phone 9876543210`
+4. The setup script only runs on that first deploy. If you add or change the address later (a domain, or the public port),
+   run it again on the server: `sudo bash /opt/milkpost/deploy/setup-server.sh prod [domain]`. It is safe to repeat.
+5. With a domain, point it at the server, then turn on HTTPS: `sudo certbot --nginx -d <domain>`.
+6. Create the real admin: `cd /opt/milkpost/backend && sudo -u www-data ../venv/bin/python -m app.scripts.create_admin --name "Your Name" --phone 9876543210`
    (it asks for the password without showing it).
+7. Add a milkman and a customer the same way, from the same folder (each asks for a password):
+   `sudo -u www-data ../venv/bin/python -m app.scripts.create_user --role milkman --name "Ravi Kumar" --phone 9876500001 --shop "Ravi Dairy" --with-packets`
+   `sudo -u www-data ../venv/bin/python -m app.scripts.create_user --role customer --name "Anita" --phone 9876500002 --milkman-phone 9876500001`
+   `--with-packets` puts every catalogue packet in the milkman's shop at a starter price he can change. The admin can also
+   add milkmen from the Milkmen screen, and customers can sign up themselves on the Create an account page.
 
-Every push after that updates the site, runs the migrations, rebuilds the website and restarts the services, and fails
-the deploy if the API or the website does not come back. Logs: `journalctl -u milkpost-api -f` (or `-web`, or the `-dev` names).
+Every push to `main` after that updates the site, runs the migrations, rebuilds the website and restarts the services,
+and fails the deploy if the API or the website does not come back. Logs: `journalctl -u milkpost-api -f` (or `-web`).
 
 ## Not built yet
 
