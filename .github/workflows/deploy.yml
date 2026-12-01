@@ -1,4 +1,4 @@
-name: Check & Deploy The Milk Post
+name: Check & Deploy MILKpost
 
 on:
   push:
@@ -109,7 +109,9 @@ jobs:
             # First deploy only: create everything (folder, database, .env, services, nginx), then stop.
             # Runs again if a previous first deploy stopped half-way.
             if [ ! -f /etc/systemd/system/${{ steps.env.outputs.name }}-api.service ]; then
-              [ -d ${{ steps.env.outputs.dir }}/.git ] || git clone --branch ${{ github.ref_name }} https://github.com/${{ github.repository }}.git ${{ steps.env.outputs.dir }}
+              # The repository is private, so the server clones it with its read-only deploy key.
+              # "github-milkpost" is a name in the server's ~/.ssh/config that points at github.com with that key.
+              [ -d ${{ steps.env.outputs.dir }}/.git ] || git clone --branch ${{ github.ref_name }} git@github-milkpost:${{ github.repository }}.git ${{ steps.env.outputs.dir }}
               git -C ${{ steps.env.outputs.dir }} fetch origin ${{ github.ref_name }}
               git -C ${{ steps.env.outputs.dir }} reset --hard origin/${{ github.ref_name }}
               bash ${{ steps.env.outputs.dir }}/deploy/setup-server.sh ${{ steps.env.outputs.env }} "${{ steps.env.outputs.domain }}"

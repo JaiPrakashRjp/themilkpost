@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup of The Milk Post on a Linux server (Ubuntu or Debian with systemd and nginx).
+# One-time setup of MILKpost on a Linux server (Ubuntu or Debian with systemd and nginx).
 # The deploy workflow runs this automatically on the first deploy; after that it only updates.
 #
 #   sudo bash deploy/setup-server.sh prod milkpost.example.com
@@ -104,7 +104,7 @@ say "Services: $NAME-api, $NAME-web"
 NPM=$(command -v npm)
 cat > "/etc/systemd/system/$NAME-api.service" <<EOF
 [Unit]
-Description=The Milk Post API ($ENV_NAME)
+Description=MILKpost API ($ENV_NAME)
 After=network.target postgresql.service
 
 [Service]
@@ -120,7 +120,7 @@ EOF
 
 cat > "/etc/systemd/system/$NAME-web.service" <<EOF
 [Unit]
-Description=The Milk Post website ($ENV_NAME)
+Description=MILKpost website ($ENV_NAME)
 After=network.target $NAME-api.service
 
 [Service]
@@ -198,7 +198,7 @@ done
 
 cat <<EOF
 
-Done. The Milk Post ($ENV_NAME) is running: API on 127.0.0.1:$API_PORT, website on 127.0.0.1:$WEB_PORT.
+Done. MILKpost ($ENV_NAME) is running: API on 127.0.0.1:$API_PORT, website on 127.0.0.1:$WEB_PORT.
 Next:
   1. Point your domain's DNS (A record) at this server. If you didn't give a domain, run:
        sudo bash $DIR/deploy/setup-server.sh $ENV_NAME milkpost.your-domain.com

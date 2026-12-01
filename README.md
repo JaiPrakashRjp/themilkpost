@@ -1,4 +1,4 @@
-# The Milk Post
+# MILKpost
 
 Customers order milk packets from their local milkman for delivery the next morning. Each milkman is a tenant:
 his customers, prices and orders are his alone. Black-and-white UI.

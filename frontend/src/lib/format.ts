@@ -1,4 +1,4 @@
-export const BRAND = "The Milk Post";
+export const BRAND = "MILKpost";
 
 // Shown in the cart so the total adds up. The backend decides the real amount.
 export const PLATFORM_FEE = 0.5;

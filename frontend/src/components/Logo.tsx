@@ -35,14 +35,32 @@ export function LogoMark({ className = "h-9 w-9", markRef, bold = false }: {
   );
 }
 
+/**
+ * The name as a wordmark. A name written as capitals followed by lower case, like "MILKpost", is set with the
+ * capitals heavy and the rest lighter; any other name is set plain.
+ */
+export function Wordmark({ className = "" }: { className?: string }) {
+  const parts = BRAND.match(/^([A-Z]{2,})(.+)$/);
+  return (
+    <span className={`whitespace-nowrap font-display leading-none ${className}`}>
+      {parts ? (
+        <>
+          <span className="font-extrabold tracking-[0.02em]">{parts[1]}</span>
+          <span className="font-medium tracking-tight">{parts[2]}</span>
+        </>
+      ) : (
+        <span className="font-bold tracking-tight">{BRAND}</span>
+      )}
+    </span>
+  );
+}
+
 /** Mark and name side by side, for the headers. */
 export function Logo({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <LogoMark bold className="h-9 w-9 md:h-10 md:w-10" />
-      <span className="whitespace-nowrap font-display text-[1.2rem] font-bold leading-none tracking-tight md:text-[1.45rem]">
-        {BRAND}
-      </span>
+      <Wordmark className="text-[1.3rem] md:text-[1.6rem]" />
     </span>
   );
 }
