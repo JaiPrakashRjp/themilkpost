@@ -81,6 +81,8 @@ Two sites, one per branch. Pushing to a branch checks the code and then deploys 
 | Services | `milkpost-api`, `milkpost-web` | `milkpost-dev-api`, `milkpost-dev-web` |
 | Database | `milkpost` | `milkpost_dev` |
 | Pictures the admin uploads | `/var/lib/milkpost` | `/var/lib/milkpost-dev` |
+| Address with no domain | `http://<server-ip>:8301` | `http://<server-ip>:8311` |
+| Address with a domain | `http://<DOMAIN>` (then `certbot` for HTTPS) | `http://<DEV_DOMAIN>` |
 | Accounts | real ones only; the demo accounts can never be created (`APP_ENV=production`) | the normal test accounts, refreshed on every deploy |
 
 **The check** (before any deploy): installs the backend, runs every migration on a throwaway PostgreSQL, confirms the

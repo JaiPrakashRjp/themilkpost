@@ -17,13 +17,14 @@ REPO="${REPO:-}"   # only needed for a manual first run; the workflow clones the
 
 # main = the real site (production, real accounts only). dev = the testing site (normal test accounts).
 case "$ENV_NAME" in
-  prod) NAME=milkpost;     DIR=/opt/milkpost;     BRANCH=main; API_PORT=8300; WEB_PORT=3300; DB=milkpost;     APP_ENV=production ;;
-  dev)  NAME=milkpost-dev; DIR=/opt/milkpost-dev; BRANCH=dev;  API_PORT=8310; WEB_PORT=3310; DB=milkpost_dev; APP_ENV=development ;;
+  prod) NAME=milkpost;     DIR=/opt/milkpost;     BRANCH=main; API_PORT=8300; WEB_PORT=3300; PUBLIC_PORT=8301; DB=milkpost;     APP_ENV=production ;;
+  dev)  NAME=milkpost-dev; DIR=/opt/milkpost-dev; BRANCH=dev;  API_PORT=8310; WEB_PORT=3310; PUBLIC_PORT=8311; DB=milkpost_dev; APP_ENV=development ;;
   *) echo "Usage: sudo bash $0 prod|dev [domain]"; exit 1 ;;
 esac
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo"; exit 1; }
 
 DATA=/var/lib/$NAME
+SITE=/etc/nginx/sites-available/$NAME
 say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 
 say "Checking ports $API_PORT and $WEB_PORT are free"
@@ -32,6 +33,10 @@ for port in "$API_PORT" "$WEB_PORT"; do
     echo "Port $port is already used by something else. Change API_PORT/WEB_PORT in this script and in the workflow."; exit 1
   fi
 done
+# With no domain the site is opened on its own public port, so that one must be free too (unless it is already ours).
+if [ -z "$DOMAIN" ] && [ ! -f "$SITE" ] && ss -ltn "( sport = :$PUBLIC_PORT )" | grep -q LISTEN; then
+  echo "Port $PUBLIC_PORT (this site's public address) is already used by something else. Change PUBLIC_PORT in this script."; exit 1
+fi
 
 for cmd in git python3.12 node npm psql nginx curl ss; do
   command -v "$cmd" >/dev/null || { echo "Missing $cmd. Install it first (Python 3.12, Node 20+, PostgreSQL, nginx, git, curl)."; exit 1; }
@@ -139,20 +144,31 @@ systemctl daemon-reload
 systemctl enable --now "$NAME-api" "$NAME-web"
 systemctl restart "$NAME-api" "$NAME-web"
 
-SITE=/etc/nginx/sites-available/$NAME
-if [ -z "$DOMAIN" ]; then
-  say "No domain given: skipping the nginx site (run this script again with a domain later)"
-elif [ ! -f "$SITE" ]; then
-  say "nginx site for $DOMAIN"
+# With a domain the site answers on port 80 for that name. Without one it answers on its own public port, so it
+# can be opened as http://<server-ip>:<port> (the other apps on this server are reached the same way).
+if [ -n "$DOMAIN" ]; then
+  LISTEN="listen 80;"; SERVER_NAME="$DOMAIN"; SITE_MODE="domain $DOMAIN"
+else
+  LISTEN="listen $PUBLIC_PORT;"; SERVER_NAME="_"; SITE_MODE="address and port $PUBLIC_PORT"
+fi
+MARK="# milkpost-site: $SITE_MODE"
+
+if [ -f "$SITE" ] && grep -qxF "$MARK" "$SITE"; then
+  echo "Keeping existing $SITE ($SITE_MODE)"
+else
+  say "nginx site ($SITE_MODE)"
+  # An earlier version of the site (another address, or one HTTPS was added to) is kept next to it.
+  [ -f "$SITE" ] && cp "$SITE" "$SITE.bak"
   # Sign-in and sign-up are limited to 30 a minute per visitor (with a burst of 10), to slow down password guessing.
   # The zone is shared by the prod and dev sites; it lives in conf.d so it is declared once, in the http block.
   ZONE=/etc/nginx/conf.d/milkpost-ratelimit.conf
   # shellcheck disable=SC2016 # the single quotes are deliberate: nginx, not bash, expands $binary_remote_addr
   [ -f "$ZONE" ] || echo 'limit_req_zone $binary_remote_addr zone=milkpost_auth:10m rate=30r/m;' > "$ZONE"
   cat > "$SITE" <<EOF
+$MARK
 server {
-    listen 80;
-    server_name $DOMAIN;
+    $LISTEN
+    server_name $SERVER_NAME;
 
     # Packet pictures the admin uploads are limited to 2 MB by the app; this leaves a little room.
     client_max_body_size 5m;
@@ -183,8 +199,6 @@ server {
 EOF
   ln -sf "$SITE" "/etc/nginx/sites-enabled/$NAME"
   nginx -t && systemctl reload nginx
-else
-  echo "Keeping existing $SITE"
 fi
 
 say "Checking the API and the website"
@@ -196,28 +210,53 @@ for i in $(seq 1 20); do
   [ "$i" -eq 20 ] && { echo "Not healthy - check: journalctl -u $NAME-api -n 100  and  journalctl -u $NAME-web -n 100"; exit 1; }
 done
 
+SERVER_IP=$(hostname -I | awk '{print $1}')
+if [ -n "$DOMAIN" ]; then SITE_URL="http://$DOMAIN"; else SITE_URL="http://$SERVER_IP:$PUBLIC_PORT"; fi
+
 cat <<EOF
 
-Done. MILKpost ($ENV_NAME) is running: API on 127.0.0.1:$API_PORT, website on 127.0.0.1:$WEB_PORT.
-Next:
-  1. Point your domain's DNS (A record) at this server. If you didn't give a domain, run:
-       sudo bash $DIR/deploy/setup-server.sh $ENV_NAME milkpost.your-domain.com
-     Then turn on HTTPS (sign-in tokens travel over this connection, so do not skip it):
-       sudo certbot --nginx -d ${DOMAIN:-milkpost.your-domain.com}
+Done. MILKpost ($ENV_NAME) is running.
+
+  Open it at:   $SITE_URL
+
+  (The API on 127.0.0.1:$API_PORT and the website on 127.0.0.1:$WEB_PORT stay private; nginx is the only public door.)
 EOF
 
-if [ "$ENV_NAME" = dev ]; then
+# A firewall that is on may still be blocking the public port.
+if [ -z "$DOMAIN" ] && command -v ufw >/dev/null && ufw status | grep -q "^Status: active" \
+   && ! ufw status | grep -qE "(^|[^0-9])$PUBLIC_PORT(/tcp)?[[:space:]]"; then
+  echo "  The firewall (ufw) is on and does not list port $PUBLIC_PORT yet. Open it with:  sudo ufw allow $PUBLIC_PORT/tcp"
+fi
+
+if [ -n "$DOMAIN" ]; then
   cat <<EOF
-  2. This is the DEV site, so it has the normal test accounts (password demo1234):
-       admin 9000000001, milkman 9000000002, customer 9000000003
-     Their password is public, so keep the dev address private (an unguessable domain, or limit it by IP in nginx).
-     Every deploy to the dev branch refreshes them.
+  Next: point $DOMAIN's DNS (A record) at this server, then turn on HTTPS. Sign-in tokens travel over this
+  connection, so do not skip it:
+       sudo certbot --nginx -d $DOMAIN
 EOF
 else
   cat <<EOF
-  2. Create the first real admin (it asks for the password without showing it):
+  There is no domain, so this is plain HTTP. That is fine for testing, but not for real customers.
+  When you have a domain:
+       sudo bash $DIR/deploy/setup-server.sh $ENV_NAME milkpost.your-domain.com
+       sudo certbot --nginx -d milkpost.your-domain.com
+EOF
+fi
+
+if [ "$ENV_NAME" = dev ]; then
+  cat <<EOF
+
+  This is the DEV site, so it has the normal test accounts (password demo1234):
+       admin 9000000001, milkman 9000000002, customer 9000000003
+  Their password is public, so share this address only with the people who should test it. Every deploy to the
+  dev branch refreshes the accounts.
+EOF
+else
+  cat <<EOF
+
+  Create the first real admin (it asks for the password without showing it):
        cd $DIR/backend && sudo -u www-data $DIR/venv/bin/python -m app.scripts.create_admin --name "Your Name" --phone 9876543210
-  3. Sign in as the admin and add your milkmen. This is the MAIN site: it has no test accounts, and the app
-     refuses to create them here (APP_ENV=production in $ENV_FILE).
+  Then sign in as the admin and add your milkmen. This is the MAIN site: it has no test accounts, and the app
+  refuses to create them here (APP_ENV=production in $ENV_FILE).
 EOF
 fi
