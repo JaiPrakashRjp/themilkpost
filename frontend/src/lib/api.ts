@@ -66,5 +66,13 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
+/** A private picture (a payment screenshot) as a temporary local URL. The caller revokes it when done. */
+export async function fetchBlobUrl(path: string): Promise<string> {
+  const token = getToken();
+  const res = await fetch(`/api/v1${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new ApiError(res.status, "The picture could not be loaded.");
+  return URL.createObjectURL(await res.blob());
+}
+
 export const errorText = (e: unknown): string =>
   e instanceof Error ? e.message : "Something went wrong. Please try again.";

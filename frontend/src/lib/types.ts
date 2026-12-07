@@ -36,7 +36,7 @@ export type CartLine = {
   available: boolean;
 };
 
-export type Cart = { lines: CartLine[]; item_count: number; subtotal: number; fee: number; total: number };
+export type Cart = { lines: CartLine[]; item_count: number; total: number; balance: number }; // balance: tokens held
 
 export type OrderLine = {
   product_id: number;
@@ -55,9 +55,8 @@ export type Order = {
   id: number;
   delivery_date: string;
   status: OrderStatus;
-  items_total: number;
-  platform_fee: number;
-  total: number;
+  total: number; // tokens the order used
+  daily: boolean; // placed automatically by the daily supply
   created_at: string;
   current_total: number | null; // what the packets still sold would cost today
   unavailable: number; // packets in it the milkman no longer sells
@@ -72,3 +71,19 @@ export type Home = {
 };
 
 export type MilkmanChoice = { id: number; shop_name: string; name: string; phone: string };
+
+export type DailyLine = {
+  product_id: number; brand: string; name: string; size: string; quantity: number; price: number;
+  line_total: number; image_url: string | null; available: boolean;
+};
+
+export type Daily = {
+  exists: boolean;
+  status: "active" | "paused" | null;
+  items: DailyLine[];
+  per_day: number;
+  pause_reason: string | null;
+  next_date: string | null; // the next day an edit or a pause still changes
+  skipped_on: string | null;
+  skip_note: string | null;
+};

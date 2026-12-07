@@ -2,10 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, errorText } from "./api";
-import { PLATFORM_FEE } from "./format";
 import type { Cart, Home, Order } from "./types";
 
-const EMPTY: Cart = { lines: [], item_count: 0, subtotal: 0, fee: 0, total: 0 };
+const EMPTY: Cart = { lines: [], item_count: 0, total: 0, balance: 0 };
 const round = (n: number) => Math.round(n * 100) / 100;
 
 type Shop = {
@@ -36,10 +35,9 @@ function withQty(cart: Cart, productId: number, qty: number, fallback?: Cart["li
     lines = [...lines, { ...fallback, quantity: qty, line_total: round(fallback.price * qty) }];
   }
   const live = lines.filter((l) => l.available);
-  const subtotal = round(live.reduce((n, l) => n + l.line_total, 0));
+  const total = round(live.reduce((n, l) => n + l.line_total, 0));
   const count = live.reduce((n, l) => n + l.quantity, 0);
-  const fee = count > 0 ? PLATFORM_FEE : 0;
-  return { lines, item_count: count, subtotal, fee, total: round(subtotal + fee) };
+  return { lines, item_count: count, total, balance: cart.balance };
 }
 
 export function ShopProvider({ children }: { children: ReactNode }) {
@@ -103,7 +101,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const placeOrder = useCallback(async () => {
     const order = await api<Order>("/customer/orders", { method: "POST" });
     seq.current++; // any cart update still in flight is now irrelevant
-    applyCart(EMPTY);
+    applyCart({ ...EMPTY, balance: round(cartRef.current.balance - order.total) });
     setHome((h) => (h ? { ...h, last_order: order } : h));
     return order;
   }, [applyCart]);

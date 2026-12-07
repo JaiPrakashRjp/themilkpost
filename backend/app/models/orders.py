@@ -46,6 +46,8 @@ class Order(Base, CreatedAtMixin):
         # The milkman's daily delivery list reads by (milkman, day).
         Index("ix_orders_milkman_delivery", "milkman_id", "delivery_date"),
         Index("ix_orders_customer_id", "customer_id", "delivery_date"),
+        # A daily supply gets at most one order per day, so running the daily job twice can never double it.
+        UniqueConstraint("subscription_id", "delivery_date", name="uq_orders_subscription_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -53,10 +55,12 @@ class Order(Base, CreatedAtMixin):
     milkman_id: Mapped[int] = mapped_column(ForeignKey("milkmen.id"))
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"))
     delivery_date: Mapped[date] = mapped_column(Date)
+    # Set when the order was placed automatically by the customer's daily supply.
+    subscription_id: Mapped[int | None] = mapped_column(ForeignKey("subscriptions.id"))
     status: Mapped[str] = mapped_column(String(20), server_default=text(f"'{OrderStatus.PLACED.value}'"))
     items_total: Mapped[Decimal] = mapped_column(Numeric(10, 2))
-    # Rs 0.50 on every order (so a second order the same day pays it again), from the customer's wallet.
-    # Recorded when the wallet module lands.
+    # Only the first version of the app charged a fee per order. Orders now cost just their packets;
+    # MILKpost's fee is added to each top-up (see WalletEntry).
     platform_fee: Mapped[Decimal] = mapped_column(Numeric(6, 2), server_default=text("0"))
 
     items: Mapped[list["OrderItem"]] = relationship(cascade="all, delete-orphan")
@@ -75,5 +79,7 @@ class OrderItem(Base):
     quantity: Mapped[int] = mapped_column(Integer)
     # The milkman's price at the time of ordering, so later price changes never rewrite history.
     unit_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    # His cost at the time, when he had entered one. Copied for the same reason as the price.
+    cost_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
 
     product: Mapped[Product] = relationship()

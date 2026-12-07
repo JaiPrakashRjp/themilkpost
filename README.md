@@ -16,7 +16,7 @@ backend/    FastAPI + SQLAlchemy + Alembic + PostgreSQL
 | Milkman | Switches packets on or off from the catalogue, sets his own prices and his daily order cutoff time |
 | Customer | Picks a milkman (name + mobile), adds packets to a cart, orders for tomorrow, reorders past orders |
 
-Platform fee: Rs 0.50 per household per delivery day, taken from the customer's wallet (wallet module comes later).
+Tokens: a customer pays their milkman directly (UPI or cash) and the milkman adds the same amount as tokens on his Customers page. Each order spends tokens, so nothing is paid at the door. The app never touches the money, and there is no platform fee for now.
 
 ## Frontend
 
@@ -64,7 +64,11 @@ Set `JWT_SECRET` in `backend/.env` first: `python -c "import secrets; print(secr
 ## Rules built in
 
 - Customers order for tomorrow until the milkman's own cutoff time (Indian time).
-- A customer can place many orders a day. Each order pays the Rs 0.50 platform fee (recorded on the order).
+- A customer can place many orders a day. An order is refused when the customer's tokens with that milkman are too low; a missed delivery returns its tokens.
+- Paying: the customer pays the milkman on UPI, uploads the screenshot with the amount, and the milkman approves it on his Customers page. Tokens are added only on approval (the screenshot is kept in the database, visible only to those two people). A customer can have 3 payments waiting at once.
+- When a customer opens the app with 200 tokens or fewer, a pop-up asks them to add money, at most once every 8 hours.
+- Daily supply: a customer picks packets once and they are ordered every day, using tokens, until they pause it (a reason is required). The order for a day is placed when that day's ordering closes (the milkman's cutoff), so edits and pauses made before then count for tomorrow. A day without enough tokens is skipped and the customer is told; it carries on after a top-up. Extras added to the cart are separate orders that arrive on the same stop. The running app places the orders itself every minute (`DAILY_SUPPLY_ENABLED=false` turns that off; `python -m app.scripts.run_daily_supply` runs one pass by hand).
+- Customers see a calendar of delivered and missed days; the milkman's Earnings page shows sales and profit by day and month (profit needs the optional cost he enters per packet).
 - The cart is saved in the database. It empties when the order is placed; "Repeat" refills it at today's prices.
 - Orders keep the price they were placed at. Price changes are kept in `price_history`.
 - The milkman's delivery list shows one stop per household with all its orders listed under it.
@@ -115,5 +119,5 @@ and fails the deploy if the API or the website does not come back. Logs: `journa
 
 ## Not built yet
 
-Wallet (the fee is recorded but not charged) and mobile + OTP sign-in. Sign-in and sign-up are rate limited by nginx on the
+A platform fee, and online payment inside the app (needs a gateway that can split payments between milkmen, such as Razorpay Route or Cashfree). Until then the milkman adds tokens by hand after he is paid. Also mobile + OTP sign-in. Sign-in and sign-up are rate limited by nginx on the
 server, but not in the app itself.

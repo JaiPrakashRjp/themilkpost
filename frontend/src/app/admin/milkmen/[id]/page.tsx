@@ -17,7 +17,7 @@ type Detail = {
   customers: { id: number; name: string; phone: string; address: string | null; orders: number; items_total: number }[];
   orders: {
     id: number; customer: string; delivery_date: string; status: OrderStatus; items_total: number;
-    platform_fee: number; summary: string;
+    summary: string;
   }[];
   price_history: { brand: string; name: string; size: string; price: number; changed_at: string }[];
 };
@@ -68,7 +68,7 @@ export default function MilkmanDetailPage() {
             <Stat label="Customers" value={d.milkman.customers} />
             <Stat label="Orders" value={d.milkman.orders} />
             <Stat label="Sold" value={rupees(d.milkman.items_total)} />
-            <Stat label="Platform fee earned" value={rupees(d.milkman.platform_fee_earned)} />
+            <Stat label="Received as tokens" value={rupees(d.milkman.tokens_received)} />
           </div>
 
           <div role="tablist" className="mt-6 flex gap-1 border-b border-line">
@@ -109,7 +109,7 @@ export default function MilkmanDetailPage() {
                     </div>
                     <p className="mt-1 text-sm text-slate">{o.summary}</p>
                     <p className="mt-1 text-sm font-bold">
-                      {rupees(o.items_total)} <span className="font-normal text-slate">+ {rupees(o.platform_fee)} fee</span>
+                      {rupees(o.items_total)}
                     </p>
                   </li>
                 ))}

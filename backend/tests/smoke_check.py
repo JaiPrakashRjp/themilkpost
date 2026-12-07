@@ -52,6 +52,11 @@ if with_picture:
 
 check("customer cart loads", client.get(f"{API}/customer/cart", headers=customer).status_code == 200)
 check("customer orders load", client.get(f"{API}/customer/orders", headers=customer).status_code == 200)
+check("customer wallet loads", client.get(f"{API}/customer/wallet", headers=customer).status_code == 200)
+check("customer calendar loads", client.get(f"{API}/customer/calendar", headers=customer).status_code == 200)
+check("customer daily supply loads", client.get(f"{API}/customer/daily", headers=customer).status_code == 200)
+check("milkman payments to check load", client.get(f"{API}/milkman/payments", headers=milkman).status_code == 200)
+check("milkman calendar loads", client.get(f"{API}/milkman/calendar", headers=milkman).status_code == 200)
 check("milkman deliveries load", client.get(f"{API}/milkman/deliveries", headers=milkman).status_code == 200)
 check("milkman catalogue loads", client.get(f"{API}/milkman/catalog", headers=milkman).status_code == 200)
 check("admin overview loads", client.get(f"{API}/admin/overview", headers=admin).status_code == 200)

@@ -11,7 +11,7 @@ from app.core.constants import OrderStatus, Role
 from app.core.security import hash_password
 from app.core.timeutil import cutoff_label, now_ist, tomorrow
 from app.models import (
-    Category, Customer, Milkman, MilkmanProduct, Order, OrderItem, PriceHistory, Product, User,
+    Category, Customer, Milkman, MilkmanProduct, Order, OrderItem, PriceHistory, Product, User, WalletEntry,
 )
 from app.services.media import image_url, save_product_image
 
@@ -27,17 +27,15 @@ class Overview(BaseModel):
     orders_tomorrow: int
     orders_total: int
     delivered_orders: int
-    platform_fee_earned: float  # Rs 0.50 on every delivered order
-    platform_fee_pending: float  # on orders placed but not yet delivered
+    topups: int
+    tokens_topped_up: float  # money customers have paid their milkmen, as tokens
+    tokens_held: float  # topped up and not yet used, so still owed as milk
 
 
 @router.get("/overview", response_model=Overview)
 def overview(_: AdminUser, db: DB) -> Overview:
     live = Order.status != OrderStatus.CANCELLED.value
-
-    def fee(status: str) -> float:
-        return float(db.scalar(select(func.coalesce(func.sum(Order.platform_fee), 0))
-                               .where(Order.status == status)))
+    topup = WalletEntry.kind.in_(("topup", "adjustment"))
 
     return Overview(
         milkmen=db.scalar(select(func.count(Milkman.id))),
@@ -46,8 +44,9 @@ def overview(_: AdminUser, db: DB) -> Overview:
         orders_tomorrow=db.scalar(select(func.count(Order.id)).where(Order.delivery_date == tomorrow(), live)),
         orders_total=db.scalar(select(func.count(Order.id)).where(live)),
         delivered_orders=db.scalar(select(func.count(Order.id)).where(Order.status == OrderStatus.DELIVERED.value)),
-        platform_fee_earned=fee(OrderStatus.DELIVERED.value),
-        platform_fee_pending=fee(OrderStatus.PLACED.value),
+        topups=db.scalar(select(func.count(WalletEntry.id)).where(WalletEntry.kind == "topup")),
+        tokens_topped_up=float(db.scalar(select(func.coalesce(func.sum(WalletEntry.tokens), 0)).where(topup))),
+        tokens_held=float(db.scalar(select(func.coalesce(func.sum(WalletEntry.tokens), 0)))),
     )
 
 
@@ -64,24 +63,27 @@ class MilkmanRow(BaseModel):
     orders: int
     delivered_orders: int
     items_total: float
-    platform_fee_earned: float
+    tokens_received: float
 
 
 @router.get("/milkmen", response_model=list[MilkmanRow])
 def milkmen(_: AdminUser, db: DB) -> list[MilkmanRow]:
     customers = dict(db.execute(select(Customer.milkman_id, func.count(Customer.id)).group_by(Customer.milkman_id)).all())
-    stats = {mid: (n, d, t, f) for mid, n, d, t, f in db.execute(
+    stats = {mid: (n, d, t) for mid, n, d, t in db.execute(
         select(Order.milkman_id, func.count(Order.id),
                func.count(Order.id).filter(Order.status == OrderStatus.DELIVERED.value),
-               func.coalesce(func.sum(Order.items_total), 0),
-               func.coalesce(func.sum(Order.platform_fee).filter(Order.status == OrderStatus.DELIVERED.value), 0))
+               func.coalesce(func.sum(Order.items_total), 0))
         .where(Order.status != OrderStatus.CANCELLED.value).group_by(Order.milkman_id)).all()}
+    received = dict(db.execute(
+        select(WalletEntry.milkman_id, func.sum(WalletEntry.tokens))
+        .where(WalletEntry.kind.in_(("topup", "adjustment"))).group_by(WalletEntry.milkman_id)).all())
     rows = db.execute(select(Milkman, User).join(User, User.id == Milkman.user_id).order_by(Milkman.id)).all()
     return [MilkmanRow(
         id=m.id, shop_name=m.shop_name, name=u.name, phone=u.phone, is_active=m.is_active and u.is_active,
         cutoff_label=cutoff_label(m.order_cutoff), customers=customers.get(m.id, 0),
-        orders=stats.get(m.id, (0, 0, 0, 0))[0], delivered_orders=stats.get(m.id, (0, 0, 0, 0))[1],
-        items_total=float(stats.get(m.id, (0, 0, 0, 0))[2]), platform_fee_earned=float(stats.get(m.id, (0, 0, 0, 0))[3]))
+        orders=stats.get(m.id, (0, 0, 0))[0], delivered_orders=stats.get(m.id, (0, 0, 0))[1],
+        items_total=float(stats.get(m.id, (0, 0, 0))[2]),
+        tokens_received=float(received.get(m.id, 0)))
         for m, u in rows]
 
 
@@ -137,7 +139,6 @@ class OrderRow(BaseModel):
     delivery_date: str
     status: str
     items_total: float
-    platform_fee: float
     summary: str  # "2 × Toned Milk 500 ml, 1 × Curd 500 g"
 
 
@@ -186,7 +187,7 @@ def milkman_detail(milkman_id: int, admin: AdminUser, db: DB) -> MilkmanDetail:
                    for c in people],
         orders=[OrderRow(id=o.id, customer=by_id[o.customer_id].user.name if o.customer_id in by_id else "?",
                          delivery_date=o.delivery_date.isoformat(), status=o.status,
-                         items_total=float(o.items_total), platform_fee=float(o.platform_fee),
+                         items_total=float(o.items_total),
                          summary=", ".join(f"{i.quantity} × {i.product.name} {i.product.size_label}" for i in o.items))
                 for o in orders],
         price_history=[PriceRow(brand=p.brand, name=p.name, size=p.size_label, price=float(h.price),

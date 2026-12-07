@@ -9,17 +9,19 @@ import { useApi } from "@/lib/useApi";
 
 type Item = {
   product_id: number; brand: string; name: string; size: string; category: string; image_url: string | null;
-  listed: boolean; price: number | null; is_available: boolean;
+  listed: boolean; price: number | null; cost_price: number | null; is_available: boolean;
 };
 
 function Row({ item, onSaved }: { item: Item; onSaved: (i: Item) => void }) {
   const [price, setPrice] = useState(item.price?.toString() ?? "");
+  const [cost, setCost] = useState(item.cost_price?.toString() ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => setPrice(item.price?.toString() ?? ""), [item.price]);
+  useEffect(() => setCost(item.cost_price?.toString() ?? ""), [item.cost_price]);
 
-  const save = async (next: { price: string; is_available: boolean }) => {
+  const save = async (next: { price: string; is_available: boolean; cost_price?: string | null }) => {
     setBusy(true);
     setError(null);
     try {
@@ -31,8 +33,10 @@ function Row({ item, onSaved }: { item: Item; onSaved: (i: Item) => void }) {
     }
   };
 
-  const valid = price !== "" && !Number.isNaN(Number(price)) && Number(price) >= 0;
-  const dirty = Number(price) !== (item.price ?? -1);
+  const valid = price !== "" && !Number.isNaN(Number(price)) && Number(price) >= 0 &&
+    (cost === "" || (!Number.isNaN(Number(cost)) && Number(cost) >= 0));
+  const dirty = Number(price) !== (item.price ?? -1) || (cost === "" ? null : Number(cost)) !== item.cost_price;
+  const costField = cost === "" ? null : cost;
 
   return (
     <li className={`flex flex-wrap items-center gap-3 rounded-card border border-line p-3 ${
@@ -51,8 +55,11 @@ function Row({ item, onSaved }: { item: Item; onSaved: (i: Item) => void }) {
         <span className="text-sm font-bold">₹</span>
         <input aria-label={`Price for ${item.name} ${item.size}`} className={`${inputCls} !w-24 !py-2`}
           inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price" />
+        <input aria-label={`What ${item.name} ${item.size} costs you`} className={`${inputCls} !w-24 !py-2`}
+          inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="Cost" />
         {!item.listed || dirty ? (
-          <button type="button" disabled={busy || !valid} onClick={() => save({ price, is_available: true })}
+          <button type="button" disabled={busy || !valid}
+            onClick={() => save({ price, is_available: true, cost_price: costField })}
             className="btn btn-primary px-4 py-2 text-xs">
             {item.listed ? "Save" : "Add"}
           </button>
@@ -88,7 +95,7 @@ export default function CatalogPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight md:text-4xl">Packets &amp; prices</h1>
-          <p className="text-sm text-slate">Add packets from the catalogue to your shop and set your own price.</p>
+          <p className="text-sm text-slate">Add packets from the catalogue to your shop and set your own price. The Cost box is optional: it is what the packet costs you, and it feeds your profit on the Earnings page.</p>
         </div>
         <div className="flex gap-2">
           {(["all", "mine"] as const).map((s) => (

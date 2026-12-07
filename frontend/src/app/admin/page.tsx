@@ -7,7 +7,7 @@ import { useApi } from "@/lib/useApi";
 
 type Overview = {
   milkmen: number; customers: number; orders_today: number; orders_tomorrow: number; orders_total: number;
-  delivered_orders: number; platform_fee_earned: number; platform_fee_pending: number;
+  delivered_orders: number; topups: number; tokens_topped_up: number; tokens_held: number;
 };
 
 export default function AdminOverviewPage() {
@@ -29,11 +29,12 @@ export default function AdminOverviewPage() {
             <Stat label="Orders for tomorrow" value={d.orders_tomorrow} />
             <Stat label="All orders" value={d.orders_total} />
             <Stat label="Delivered" value={d.delivered_orders} />
-            <Stat label="Platform fee earned" value={rupees(d.platform_fee_earned)} />
-            <Stat label="Fee on open orders" value={rupees(d.platform_fee_pending)} />
+            <Stat label="Payments added" value={d.topups} />
+            <Stat label="Paid to milkmen" value={rupees(d.tokens_topped_up)} />
+            <Stat label="Tokens still held" value={rupees(d.tokens_held)} />
           </div>
           <p className="mt-4 text-xs text-slate">
-            The platform fee is ₹0.50 on every order. It counts as earned once the milkman marks the order delivered.
+            Customers pay their milkman directly and he adds the money as tokens. Tokens still held are milk customers have paid for and not yet ordered. There is no platform fee for now.
           </p>
           <Link href="/admin/milkmen" className="btn btn-primary mt-6 inline-block px-6 py-3 text-sm">
             View all milkmen

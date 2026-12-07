@@ -1,6 +1,7 @@
 "use client";
 
 import { MapPin, Phone } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Card, ErrorNote, Loading, Stat, StatusChip, btnGhost, inputCls } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
@@ -9,7 +10,7 @@ import type { OrderStatus } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 type Line = { brand: string; name: string; size: string; quantity: number };
-type StopOrder = { id: number; status: OrderStatus; items_total: number; lines: Line[] };
+type StopOrder = { id: number; status: OrderStatus; daily: boolean; items_total: number; lines: Line[] };
 type Stop = {
   customer_id: number; name: string; phone: string; address: string | null; route: string | null;
   orders: StopOrder[];
@@ -24,6 +25,8 @@ export default function DeliveriesPage() {
   const [day, setDay] = useState(istDate(1));
   const data = useApi<Deliveries>(`/milkman/deliveries?day=${day}`);
   const [actionError, setActionError] = useState<string | null>(null);
+  const payments = useApi<{ status: string }[]>("/milkman/payments");
+  const waiting = payments.data?.filter((p) => p.status === "pending").length ?? 0;
 
   const mark = async (path: string, body: unknown, method = "POST") => {
     setActionError(null);
@@ -53,6 +56,14 @@ export default function DeliveriesPage() {
             onChange={(e) => e.target.value && setDay(e.target.value)} />
         </div>
       </div>
+
+      {waiting > 0 && (
+        <Link href="/milkman/customers"
+          className="mt-4 flex items-center justify-between gap-3 rounded-card bg-ink px-5 py-3 text-sm font-bold text-white">
+          <span>{waiting} {waiting === 1 ? "payment is" : "payments are"} waiting for you to check</span>
+          <span aria-hidden="true">Check now →</span>
+        </Link>
+      )}
 
       {data.loading && !d && <Loading />}
       {data.error && <div className="mt-4"><ErrorNote message={data.error} onRetry={data.reload} /></div>}
@@ -114,6 +125,7 @@ export default function DeliveriesPage() {
                           <div className="flex items-center justify-between">
                             <p className="text-xs font-bold text-slate">
                               {s.orders.length > 1 ? `Order ${i + 1} of ${s.orders.length}` : "Order"} · #{o.id}
+                              {o.daily && <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[11px] text-ink">Daily supply</span>}
                             </p>
                             <StatusChip status={o.status} />
                           </div>

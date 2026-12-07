@@ -27,7 +27,7 @@ function Bar() {
             <span className="block text-xs text-white/70">
               {cart.item_count} {cart.item_count === 1 ? "item" : "items"}
             </span>
-            <span className="block text-sm font-bold tabular-nums">{rupees(cart.subtotal)}</span>
+            <span className="block text-sm font-bold tabular-nums">{rupees(cart.total)}</span>
           </span>
         </span>
         <span className="flex items-center gap-1 text-sm font-bold">View cart <ChevronRight className="h-4 w-4" /></span>

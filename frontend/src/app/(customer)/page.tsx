@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Banner } from "@/components/Banner";
 import { CategoryTabs } from "@/components/CategoryTabs";
+import { DailyCard } from "@/components/DailyCard";
 import { LastOrder } from "@/components/LastOrder";
 import { ProductCard } from "@/components/ProductCard";
 import { Shell } from "@/components/Shell";
@@ -26,6 +27,7 @@ export default function HomePage() {
     <Shell query={query} onQuery={setQuery}>
       <Stagger className="space-y-5" y={18} duration={0.5} stagger={0.06}>
         <Banner />
+        <DailyCard />
         {home.last_order ? <LastOrder order={home.last_order} /> : <span hidden />}
         {home.products.length > 0 ? <CategoryTabs categories={home.categories} value={tab} onChange={setTab} /> : <span hidden />}
       </Stagger>

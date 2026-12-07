@@ -7,11 +7,12 @@ from pydantic import BaseModel
 from sqlalchemy import and_, delete, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.constants import MAX_QTY_PER_ITEM, PLATFORM_FEE, OrderStatus
+from app.core.constants import MAX_QTY_PER_ITEM, OrderStatus
 from app.core.timeutil import cutoff_label, ordering_open, tomorrow
 from app.models import (
     CartItem, Category, Customer, Milkman, MilkmanProduct, Order, OrderItem, Product, User,
 )
+from app.services import wallet
 from app.services.media import image_url
 
 
@@ -52,9 +53,8 @@ class CartLineOut(BaseModel):
 class CartOut(BaseModel):
     lines: list[CartLineOut]
     item_count: int
-    subtotal: float
-    fee: float
     total: float
+    balance: float  # tokens held with this milkman
 
 
 class OrderLineOut(BaseModel):
@@ -72,9 +72,8 @@ class OrderOut(BaseModel):
     id: int
     delivery_date: str
     status: str
-    items_total: float
-    platform_fee: float
-    total: float
+    total: float  # tokens the order used
+    daily: bool  # placed automatically by the daily supply
     created_at: str
     current_total: float | None  # what the packets still sold would cost today; None if none are
     unavailable: int  # packets in this order that the milkman no longer sells
@@ -147,9 +146,8 @@ def cart_out(db: Session, customer: Customer) -> CartOut:
             product_id=product.id, brand=product.brand, name=product.name, size=product.size_label,
             price=float(price), quantity=item.quantity, line_total=float(total),
             image_url=image_url(product.image_path), available=ok))
-    fee = PLATFORM_FEE if count else Decimal(0)
-    return CartOut(lines=lines, item_count=count, subtotal=float(subtotal), fee=float(fee),
-                   total=float(subtotal + fee))
+    return CartOut(lines=lines, item_count=count, total=float(subtotal),
+                   balance=float(wallet.balance(db, customer.id, customer.milkman_id)))
 
 
 def _sellable_product(db: Session, customer: Customer, product_id: int) -> tuple[Product, MilkmanProduct]:
@@ -210,8 +208,8 @@ def order_out(db: Session, customer: Customer, order: Order) -> OrderOut:
             image_url=image_url(p.image_path)))
     return OrderOut(
         id=order.id, delivery_date=order.delivery_date.isoformat(), status=order.status,
-        items_total=float(order.items_total), platform_fee=float(order.platform_fee),
-        total=float(order.items_total + order.platform_fee), created_at=order.created_at.isoformat(),
+        total=float(order.items_total), daily=order.subscription_id is not None,
+        created_at=order.created_at.isoformat(),
         current_total=float(current_total) if unavailable < len(lines) else None,
         unavailable=unavailable, lines=lines)
 
@@ -229,8 +227,11 @@ def list_orders(db: Session, customer: Customer, limit: int = 50) -> list[OrderO
 
 
 def last_order(db: Session, customer: Customer) -> OrderOut | None:
-    orders = [o for o in _load_orders(db, customer, 10) if o.status != OrderStatus.CANCELLED]
-    return order_out(db, customer, orders[0]) if orders else None
+    """The last order the customer chose themselves: the daily supply's automatic orders are not what they would repeat."""
+    order = db.scalar(select(Order).options(selectinload(Order.items).selectinload(OrderItem.product))
+                      .where(Order.customer_id == customer.id, Order.subscription_id.is_(None),
+                             Order.status != OrderStatus.CANCELLED.value).order_by(Order.id.desc()).limit(1))
+    return order_out(db, customer, order) if order else None
 
 
 def place_order(db: Session, customer: Customer) -> OrderOut:
@@ -251,11 +252,13 @@ def place_order(db: Session, customer: Customer) -> OrderOut:
 
     items_total = sum((mp.price * ci.quantity for ci, _, mp in rows), Decimal(0))
     order = Order(milkman_id=milkman.id, customer_id=customer.id, delivery_date=tomorrow(),
-                  status=OrderStatus.PLACED.value, items_total=items_total, platform_fee=PLATFORM_FEE)
+                  status=OrderStatus.PLACED.value, items_total=items_total)
     # The price is copied onto each line, so a later price change never rewrites this order.
-    order.items = [OrderItem(product_id=ci.product_id, quantity=ci.quantity, unit_price=mp.price)
-                   for ci, _, mp in rows]
+    order.items = [OrderItem(product_id=ci.product_id, quantity=ci.quantity, unit_price=mp.price,
+                             cost_price=mp.cost_price) for ci, _, mp in rows]
     db.add(order)
+    db.flush()
+    wallet.spend_on_order(db, customer, order)  # refuses, and nothing is saved, when the tokens run short
     db.execute(delete(CartItem).where(CartItem.customer_id == customer.id))
     db.commit()
     return order_out(db, customer, _load_orders(db, customer, 1, order.id)[0])

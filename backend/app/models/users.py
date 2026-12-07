@@ -34,6 +34,8 @@ class Milkman(Base, CreatedAtMixin):
     address: Mapped[str | None] = mapped_column(String(300))
     # Customers can order for tomorrow only until this time. Each milkman sets his own.
     order_cutoff: Mapped[time] = mapped_column(Time, server_default=text("'21:00'"))
+    # Where customers pay him. Shown in their wallet; the app never touches the money.
+    upi_id: Mapped[str | None] = mapped_column(String(100))
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
     user: Mapped[User] = relationship()

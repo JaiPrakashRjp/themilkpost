@@ -3,6 +3,7 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Trash2, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { errorText } from "@/lib/api";
 import { useCutoff } from "@/lib/cutoff";
@@ -47,6 +48,7 @@ export function CartDrawer() {
   const panel = useRef<HTMLElement>(null);
   const backdrop = useRef<HTMLButtonElement>(null);
   const hasGone = cart.lines.some((l) => !l.available);
+  const short = cart.balance < cart.total; // not enough tokens for this order
 
   useEffect(() => {
     if (cartOpen) setMounted(true);
@@ -177,17 +179,27 @@ export function CartDrawer() {
 
             <footer className="pb-safe border-t border-line px-6 py-5">
               <dl className="space-y-1.5 text-sm">
-                <div className="flex justify-between"><dt className="text-slate">Items</dt><dd className="tabular-nums">{rupees(cart.subtotal)}</dd></div>
-                <div className="flex justify-between"><dt className="text-slate">Platform fee</dt><dd className="tabular-nums">{rupees(cart.fee)}</dd></div>
+                <div className="flex justify-between"><dt className="text-slate">Your tokens</dt><dd className="tabular-nums">{rupees(cart.balance)}</dd></div>
                 <div className="flex justify-between border-t border-line pt-2.5 text-lg font-extrabold">
                   <dt>Total</dt><dd className="tabular-nums">{rupees(cart.total)}</dd>
                 </div>
               </dl>
+              {short && (
+                <p className="mt-2 text-xs font-semibold">
+                  You need {rupees(Math.round((cart.total - cart.balance) * 100) / 100)} more tokens to place this order.
+                </p>
+              )}
               {hasGone && <p className="mt-2 text-xs font-semibold">Remove the packets that are no longer sold to continue.</p>}
-              <button type="button" onClick={submit} disabled={!cutoff.open || busy || hasGone || cart.item_count === 0}
-                className="btn btn-primary mt-4 w-full py-3.5 text-sm">
-                {!cutoff.open ? `Ordering closed at ${cutoff.label}` : busy ? "Placing order…" : "Place order for tomorrow"}
-              </button>
+              {short && cutoff.open ? (
+                <Link href="/wallet" onClick={closeCart} className="btn btn-primary mt-4 block w-full py-3.5 text-center text-sm">
+                  Add tokens
+                </Link>
+              ) : (
+                <button type="button" onClick={submit} disabled={!cutoff.open || busy || hasGone || cart.item_count === 0}
+                  className="btn btn-primary mt-4 w-full py-3.5 text-sm">
+                  {!cutoff.open ? `Ordering closed at ${cutoff.label}` : busy ? "Placing order…" : "Place order for tomorrow"}
+                </button>
+              )}
             </footer>
           </>
         )}

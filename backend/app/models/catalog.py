@@ -58,6 +58,8 @@ class MilkmanProduct(Base):
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     is_available: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    # What the packet costs the milkman. Optional: it only feeds his profit figures.
+    cost_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

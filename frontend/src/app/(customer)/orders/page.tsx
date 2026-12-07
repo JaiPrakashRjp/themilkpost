@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo, useState } from "react";
+import { MonthCalendar, thisMonth, type DayMark } from "@/components/MonthCalendar";
 import { Shell } from "@/components/Shell";
 import { Stagger } from "@/components/Stagger";
 import { ErrorNote, Loading, PageTitle, StatusChip } from "@/components/ui";
@@ -10,10 +12,22 @@ import { useShop } from "@/lib/shop";
 import type { Order } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
+type Calendar = {
+  month: string; delivered_days: number; missed_days: number; spent: number;
+  days: { date: string; status: DayMark["status"]; orders: number; total: number;
+    lines: { brand: string; name: string; size: string; quantity: number }[] }[];
+};
+
 export default function OrdersPage() {
   const { home, repeatOrder, openCart, notify } = useShop();
   const cutoff = useCutoff(home.milkman.cutoff, home.milkman.open);
   const orders = useApi<Order[]>("/customer/orders");
+  const [month, setMonth] = useState(thisMonth);
+  const [picked, setPicked] = useState<string | null>(null);
+  const calendar = useApi<Calendar>(`/customer/calendar?month=${month}`);
+  const marks = useMemo(() => Object.fromEntries(
+    (calendar.data?.days ?? []).map((d) => [d.date, { status: d.status } satisfies DayMark])), [calendar.data]);
+  const day = calendar.data?.days.find((d) => d.date === picked);
 
   const repeat = async (id: number) => {
     try {
@@ -27,7 +41,50 @@ export default function OrdersPage() {
 
   return (
     <Shell>
-      <PageTitle sub="Everything you have ordered, newest first.">My orders</PageTitle>
+      <PageTitle sub="Which days your milk came, and everything you have ordered.">My orders</PageTitle>
+
+      <div className="mt-5 grid items-start gap-4 lg:grid-cols-[1.1fr_1fr]">
+        <MonthCalendar month={month} marks={marks} selected={picked}
+          onMonth={(m) => { setMonth(m); setPicked(null); }} onSelect={setPicked} />
+        <section className="rounded-card border border-line p-5" aria-live="polite">
+          {calendar.error ? (
+            <ErrorNote message={calendar.error} onRetry={calendar.reload} />
+          ) : picked ? (
+            <>
+              <p className="font-display text-xl font-semibold">{fmtDate(picked)}</p>
+              {day ? (
+                <>
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate">
+                    {day.status === "delivered" ? "Delivered" : day.status === "missed" ? "Missed, tokens returned" : "Coming up"}
+                  </p>
+                  {day.lines.length > 0 && (
+                    <ul className="mt-3 space-y-1 text-sm">
+                      {day.lines.map((l, i) => (
+                        <li key={i}>{l.quantity} × {l.brand} {l.name} <span className="text-slate">({l.size})</span></li>
+                      ))}
+                    </ul>
+                  )}
+                  {day.status !== "missed" && <p className="mt-3 text-lg font-extrabold tabular-nums">{rupees(day.total)}</p>}
+                </>
+              ) : (
+                <p className="mt-2 text-sm text-slate">No milk was ordered for this day.</p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="font-display text-xl font-semibold">This month</p>
+              <dl className="mt-3 grid grid-cols-3 gap-3 text-center">
+                <div><dd className="text-2xl font-extrabold tabular-nums">{calendar.data?.delivered_days ?? 0}</dd><dt className="text-xs text-slate">days delivered</dt></div>
+                <div><dd className="text-2xl font-extrabold tabular-nums">{calendar.data?.missed_days ?? 0}</dd><dt className="text-xs text-slate">days missed</dt></div>
+                <div><dd className="text-2xl font-extrabold tabular-nums">{rupees(calendar.data?.spent ?? 0)}</dd><dt className="text-xs text-slate">tokens used</dt></div>
+              </dl>
+              <p className="mt-4 text-xs text-slate">Tap a day to see what came.</p>
+            </>
+          )}
+        </section>
+      </div>
+
+      <h2 className="mt-8 font-display text-2xl font-semibold tracking-tight">All orders</h2>
       {orders.loading && !orders.data && <Loading />}
       {orders.error && <div className="mt-4"><ErrorNote message={orders.error} onRetry={orders.reload} /></div>}
       {orders.data?.length === 0 && (
@@ -43,7 +100,10 @@ export default function OrdersPage() {
                   <p className="font-display text-xl font-semibold">Delivery {fmtDate(o.delivery_date)}</p>
                   <p className="text-xs text-slate">Order #{o.id}</p>
                 </div>
-                <StatusChip status={o.status} />
+                <span className="flex items-center gap-2">
+                  {o.daily && <span className="rounded-full bg-mist px-2.5 py-1 text-[11px] font-bold">Daily supply</span>}
+                  <StatusChip status={o.status} />
+                </span>
               </div>
               <ul className="mt-4 space-y-1.5 text-sm">
                 {o.lines.map((l) => (
@@ -52,12 +112,11 @@ export default function OrdersPage() {
                     <span className="tabular-nums">{rupees(l.quantity * l.unit_price)}</span>
                   </li>
                 ))}
-                <li className="flex justify-between text-slate"><span>Platform fee</span><span className="tabular-nums">{rupees(o.platform_fee)}</span></li>
               </ul>
               <div className="mt-4 flex items-center justify-between border-t border-line pt-4">
                 <div>
                   <p className="text-lg font-extrabold tabular-nums">{rupees(o.total)}</p>
-                  {o.unavailable === 0 && o.current_total !== null && o.current_total !== o.items_total && (
+                  {o.unavailable === 0 && o.current_total !== null && o.current_total !== o.total && (
                     <p className="text-xs text-slate tabular-nums">Today: {rupees(o.current_total)}</p>
                   )}
                 </div>

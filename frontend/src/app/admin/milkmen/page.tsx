@@ -10,7 +10,7 @@ import { useApi } from "@/lib/useApi";
 
 export type MilkmanRow = {
   id: number; shop_name: string; name: string; phone: string; is_active: boolean; cutoff_label: string;
-  customers: number; orders: number; delivered_orders: number; items_total: number; platform_fee_earned: number;
+  customers: number; orders: number; delivered_orders: number; items_total: number; tokens_received: number;
 };
 
 function AddMilkman({ onAdded }: { onAdded: () => void }) {
@@ -79,7 +79,7 @@ export default function MilkmenPage() {
                 </p>
                 <p className="text-sm text-slate">{m.name} · +91 {m.phone}</p>
                 <p className="mt-1 text-xs text-slate">
-                  {m.customers} customers · {m.orders} orders · {rupees(m.items_total)} sold · fee {rupees(m.platform_fee_earned)}
+                  {m.customers} customers · {m.orders} orders · {rupees(m.items_total)} sold · {rupees(m.tokens_received)} received as tokens
                 </p>
               </div>
               <ChevronRight className="h-5 w-5 shrink-0" />
