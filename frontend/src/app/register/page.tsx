@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { ErrorNote, Field, btnPrimary, inputCls } from "@/components/ui";
+import { PasswordInput } from "@/components/PasswordInput";
 import { errorText } from "@/lib/api";
 import { homeFor, useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/useApi";
@@ -66,7 +67,7 @@ export default function RegisterPage() {
           </select>
         </Field>
         <Field label="Password" hint="At least 8 characters." className="rv rv-hide">
-          <input className={inputCls} type="password" autoComplete="new-password" value={password}
+          <PasswordInput autoComplete="new-password" value={password}
             onChange={(e) => setPassword(e.target.value)} required />
         </Field>
         {(error || milkmen.error) && <ErrorNote message={error ?? milkmen.error ?? ""} />}

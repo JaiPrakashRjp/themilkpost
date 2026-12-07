@@ -3,6 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Card, ErrorNote, Field, Loading, btnPrimary, inputCls } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { rupees } from "@/lib/format";
@@ -47,7 +48,7 @@ function AddMilkman({ onAdded }: { onAdded: () => void }) {
             onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "") })} />
         </Field>
         <Field label="Password" hint="At least 8 characters.">
-          <input className={inputCls} type="password" autoComplete="new-password" value={form.password} onChange={set("password")} />
+          <PasswordInput autoComplete="new-password" value={form.password} onChange={set("password")} />
         </Field>
         <div className="sm:col-span-2">
           {error && <div className="mb-3"><ErrorNote message={error} /></div>}

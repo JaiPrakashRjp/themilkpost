@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { ErrorNote, Field, btnPrimary, inputCls } from "@/components/ui";
+import { PasswordInput } from "@/components/PasswordInput";
 import { errorText } from "@/lib/api";
 import { homeFor, useAuth } from "@/lib/auth";
 
@@ -54,7 +55,7 @@ export default function LoginPage() {
             onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} placeholder="10-digit number" required />
         </Field>
         <Field label="Password" className="rv rv-hide">
-          <input className={inputCls} type="password" autoComplete="current-password" value={password}
+          <PasswordInput autoComplete="current-password" value={password}
             onChange={(e) => setPassword(e.target.value)} placeholder="Your password" required />
         </Field>
         {error && <ErrorNote message={error} />}
