@@ -19,10 +19,11 @@ type Calendar = {
 };
 
 export default function OrdersPage() {
-  const { home, repeatOrder, openCart, notify } = useShop();
+  const { home, repeatOrder, cancelOrder, openCart, notify, view, setView } = useShop();
   const cutoff = useCutoff(home.milkman.cutoff, home.milkman.open);
   const orders = useApi<Order[]>("/customer/orders");
-  const [month, setMonth] = useState(thisMonth);
+  const month = view.month ?? thisMonth();
+  const setMonth = (m: string) => setView({ month: m });
   const [picked, setPicked] = useState<string | null>(null);
   const calendar = useApi<Calendar>(`/customer/calendar?month=${month}`);
   const marks = useMemo(() => Object.fromEntries(
@@ -36,6 +37,19 @@ export default function OrdersPage() {
       openCart();
     } catch (e) {
       notify(errorText(e));
+    }
+  };
+
+  const cancel = async (id: number) => {
+    if (!window.confirm("Cancel this order? Your tokens will be returned.")) return;
+    try {
+      const o = await cancelOrder(id);
+      notify(`Order cancelled. ₹${o.total.toLocaleString("en-IN", { minimumFractionDigits: 2 })} returned to your tokens.`);
+      orders.reload();
+      calendar.reload();
+    } catch (e) {
+      notify(errorText(e));
+      orders.reload(); // it may have just passed the cutoff, so show the true state
     }
   };
 
@@ -120,10 +134,18 @@ export default function OrdersPage() {
                     <p className="text-xs text-slate tabular-nums">Today: {rupees(o.current_total)}</p>
                   )}
                 </div>
-                <button type="button" disabled={!cutoff.open} onClick={() => repeat(o.id)}
-                  className="btn btn-primary px-5 py-2 text-xs">
-                  Order again
-                </button>
+                <span className="flex items-center gap-2">
+                  {o.can_cancel && (
+                    <button type="button" onClick={() => cancel(o.id)}
+                      className="rounded-full border-2 border-ink px-4 py-[7px] text-xs font-bold transition-colors hover:bg-ink hover:text-white">
+                      Cancel order
+                    </button>
+                  )}
+                  <button type="button" disabled={!cutoff.open} onClick={() => repeat(o.id)}
+                    className="btn btn-primary px-5 py-2 text-xs">
+                    Order again
+                  </button>
+                </span>
               </div>
             </li>
           ))}

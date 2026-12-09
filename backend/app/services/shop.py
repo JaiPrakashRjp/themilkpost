@@ -77,6 +77,7 @@ class OrderOut(BaseModel):
     created_at: str
     current_total: float | None  # what the packets still sold would cost today; None if none are
     unavailable: int  # packets in this order that the milkman no longer sells
+    can_cancel: bool  # still placed and the milkman's cutoff has not passed
     lines: list[OrderLineOut]
 
 
@@ -211,7 +212,32 @@ def order_out(db: Session, customer: Customer, order: Order) -> OrderOut:
         total=float(order.items_total), daily=order.subscription_id is not None,
         created_at=order.created_at.isoformat(),
         current_total=float(current_total) if unavailable < len(lines) else None,
-        unavailable=unavailable, lines=lines)
+        unavailable=unavailable, can_cancel=_cancellable(db, order), lines=lines)
+
+
+def _cancellable(db: Session, order: Order) -> bool:
+    """Only an order for tomorrow, not yet delivered or missed, and only until the milkman's cutoff.
+    After that he is already packing it. (Daily supply orders are placed at the cutoff, so they never qualify.)"""
+    milkman = db.get(Milkman, order.milkman_id)
+    return (order.status == OrderStatus.PLACED.value and order.delivery_date == tomorrow()
+            and ordering_open(milkman.order_cutoff))
+
+
+def cancel_order(db: Session, customer: Customer, order_id: int) -> OrderOut:
+    """Cancels one of the customer's orders and gives the tokens back."""
+    # Lock the order row so two quick taps can't refund it twice.
+    order = db.scalar(select(Order).where(Order.id == order_id, Order.customer_id == customer.id).with_for_update())
+    if not order:
+        raise HTTPException(404, "Order not found.")
+    if order.status == OrderStatus.CANCELLED.value:
+        raise HTTPException(409, "This order is already cancelled.")
+    if not _cancellable(db, order):
+        raise HTTPException(409, "This order can no longer be cancelled: the cutoff has passed or it is already done. "
+                                 "Ask your milkman.")
+    wallet.refund_cancelled(db, order)
+    order.status = OrderStatus.CANCELLED.value
+    db.commit()
+    return order_out(db, customer, _load_orders(db, customer, 1, order.id)[0])
 
 
 def _load_orders(db: Session, customer: Customer, limit: int, order_id: int | None = None) -> list[Order]:

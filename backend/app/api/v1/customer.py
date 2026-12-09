@@ -108,6 +108,12 @@ def list_orders(user: CustomerUser, db: DB) -> list[OrderOut]:
     return shop.list_orders(db, shop.customer_of(db, user))
 
 
+@router.post("/orders/{order_id}/cancel", response_model=OrderOut)
+def cancel_order(order_id: int, user: CustomerUser, db: DB) -> OrderOut:
+    """Cancels an order before the milkman's cutoff; the tokens it took go back to the customer."""
+    return shop.cancel_order(db, shop.customer_of(db, user), order_id)
+
+
 @router.post("/orders/{order_id}/repeat", response_model=RepeatOut)
 def repeat_order(order_id: int, user: CustomerUser, db: DB) -> RepeatOut:
     cart, skipped = shop.repeat_order(db, shop.customer_of(db, user), order_id)

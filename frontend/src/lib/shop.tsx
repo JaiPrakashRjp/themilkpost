@@ -16,13 +16,20 @@ type Shop = {
   remove: (productId: number) => void; // one fewer
   removeAll: (productId: number) => void; // delete the line
   placeOrder: () => Promise<Order>;
+  cancelOrder: (orderId: number) => Promise<Order>; // gives the order's tokens back
   repeatOrder: (orderId: number) => Promise<string[]>; // returns packets that could not be added
   changeMilkman: (milkmanId: number) => Promise<void>;
   cartOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
   notify: (message: string) => void;
+  view: View; // what the customer picked on each page; kept while they move between pages
+  setView: (change: Partial<View>) => void;
 };
+
+/** The screen choices that should still be there when the customer comes back to a page. */
+export type View = { tab: string; query: string; month: string | null; walletFilter: "all" | "in" | "out" };
+const FRESH_VIEW: View = { tab: "All", query: "", month: null, walletFilter: "all" };
 
 const ShopContext = createContext<Shop | null>(null);
 
@@ -46,6 +53,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [view, setViewState] = useState<View>(FRESH_VIEW);
+  const setView = useCallback((change: Partial<View>) => setViewState((v) => ({ ...v, ...change })), []);
 
   const cartRef = useRef(cart); // always the latest cart, even between renders, for rapid taps
   const seq = useRef(0);
@@ -71,6 +80,26 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     load();
     return () => clearTimeout(noticeTimer.current);
   }, [load]);
+
+  // Coming back to this tab (or app): pick up changes made in another tab or on another device.
+  useEffect(() => {
+    const refreshCart = async () => {
+      if (document.visibilityState !== "visible") return;
+      const id = seq.current; // a tap still in flight wins over this refresh
+      try {
+        const fresh = await api<Cart>("/customer/cart");
+        if (id === seq.current) applyCart(fresh);
+      } catch {
+        /* offline for a moment: keep what is shown */
+      }
+    };
+    document.addEventListener("visibilitychange", refreshCart);
+    window.addEventListener("focus", refreshCart);
+    return () => {
+      document.removeEventListener("visibilitychange", refreshCart);
+      window.removeEventListener("focus", refreshCart);
+    };
+  }, [applyCart]);
 
   const notify = useCallback((message: string) => {
     setNotice(message);
@@ -106,6 +135,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     return order;
   }, [applyCart]);
 
+  const cancelOrder = useCallback(async (orderId: number) => {
+    const order = await api<Order>(`/customer/orders/${orderId}/cancel`, { method: "POST" });
+    seq.current++;
+    applyCart({ ...cartRef.current, balance: round(cartRef.current.balance + order.total) }); // the tokens are back
+    setHome((h) => (h && h.last_order?.id === order.id ? { ...h, last_order: null } : h));
+    return order;
+  }, [applyCart]);
+
   const repeatOrder = useCallback(async (orderId: number) => {
     const r = await api<{ cart: Cart; skipped: string[] }>(`/customer/orders/${orderId}/repeat`, { method: "POST" });
     seq.current++;
@@ -115,6 +152,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   const changeMilkman = useCallback(async (milkmanId: number) => {
     await api("/customer/milkman", { body: { milkman_id: milkmanId } });
+    setViewState(FRESH_VIEW); // the new shop has its own categories
     await load();
   }, [load]);
 
@@ -123,9 +161,9 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     add: (id) => setQty(id, (cartRef.current.lines.find((l) => l.product_id === id)?.quantity ?? 0) + 1),
     remove: (id) => setQty(id, Math.max(0, (cartRef.current.lines.find((l) => l.product_id === id)?.quantity ?? 0) - 1)),
     removeAll: (id) => setQty(id, 0),
-    placeOrder, repeatOrder, changeMilkman, cartOpen,
-    openCart: () => setCartOpen(true), closeCart: () => setCartOpen(false), notify,
-  }, [home, cart, qtyOf, setQty, placeOrder, repeatOrder, changeMilkman, cartOpen, notify]);
+    placeOrder, cancelOrder, repeatOrder, changeMilkman, cartOpen,
+    openCart: () => setCartOpen(true), closeCart: () => setCartOpen(false), notify, view, setView,
+  }, [home, cart, qtyOf, setQty, placeOrder, cancelOrder, repeatOrder, changeMilkman, cartOpen, notify, view, setView]);
 
   if (!value) {
     return (

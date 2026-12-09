@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     # Signs login tokens. No default on purpose: the app refuses to issue tokens until it is set.
     jwt_secret: str = ""
     jwt_algorithm: str = "HS256"
-    access_token_hours: int = 12
+    access_token_hours: int = 720  # 30 days; the app renews it every time it opens (POST /auth/refresh)
 
     # Uploaded packet pictures live here and are served under /media.
     storage_dir: str = "storage"

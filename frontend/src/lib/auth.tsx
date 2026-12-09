@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, getToken, setToken } from "./api";
+import { api, ApiError, getToken, setToken, TOKEN_KEY } from "./api";
 import type { Role, User } from "./types";
 
 type Session = { access_token: string; user: User };
@@ -25,14 +25,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
 
+  // On open: check the saved sign-in and renew it, so it lasts until the person logs out.
   useEffect(() => {
     if (!getToken()) {
       setReady(true);
       return;
     }
-    api<User>("/auth/me")
-      .then(setUser)
-      .catch(() => setToken(null))
+    api<Session>("/auth/refresh", { method: "POST" })
+      .then((s) => {
+        setToken(s.access_token);
+        setUser(s.user);
+      })
+      .catch((e) => {
+        // Only a rejected sign-in ends the session. A dropped connection keeps it, and the next open retries.
+        if (e instanceof ApiError && e.status === 401) setToken(null);
+      })
       .finally(() => setReady(true));
   }, []);
 
@@ -40,6 +47,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const expired = () => setUser(null);
     window.addEventListener("auth:expired", expired);
     return () => window.removeEventListener("auth:expired", expired);
+  }, []);
+
+  // Other browser tabs: logging out there logs out here, and signing in there signs in here.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== TOKEN_KEY) return;
+      if (!getToken()) {
+        setUser(null);
+      } else {
+        api<User>("/auth/me").then(setUser).catch(() => undefined);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   const start = useCallback((s: Session) => {

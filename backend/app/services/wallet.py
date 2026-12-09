@@ -43,6 +43,16 @@ def spend_on_order(db: Session, customer: Customer, order: Order) -> None:
                        tokens=-order.items_total, order_id=order.id, note=f"Order #{order.id}"))
 
 
+def refund_cancelled(db: Session, order: Order) -> None:
+    """The customer cancelled before the cutoff: whatever the order took comes back, once.
+
+    Orders from before the wallet existed never spent tokens, so there is nothing to return."""
+    spent = -db.scalar(select(func.coalesce(func.sum(WalletEntry.tokens), 0)).where(WalletEntry.order_id == order.id))
+    if spent > 0:
+        db.add(WalletEntry(customer_id=order.customer_id, milkman_id=order.milkman_id, kind=WalletKind.REFUND.value,
+                           tokens=spent, order_id=order.id, note=f"Order #{order.id} was cancelled"))
+
+
 def follow_status(db: Session, order: Order, new_status: str) -> None:
     """A missed delivery gives the tokens back; marking it delivered again takes them again.
 

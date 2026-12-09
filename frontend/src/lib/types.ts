@@ -60,6 +60,7 @@ export type Order = {
   created_at: string;
   current_total: number | null; // what the packets still sold would cost today
   unavailable: number; // packets in it the milkman no longer sells
+  can_cancel: boolean; // still placed and the milkman's cutoff has not passed
   lines: OrderLine[];
 };
 

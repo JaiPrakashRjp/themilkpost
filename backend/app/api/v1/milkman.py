@@ -244,6 +244,7 @@ class LineOut(BaseModel):
     name: str
     size: str
     quantity: int
+    image_url: str | None
 
 
 class StopOrder(BaseModel):
@@ -269,6 +270,7 @@ class PacketTotal(BaseModel):
     name: str
     size: str
     quantity: int
+    image_url: str | None
 
 
 class DeliveriesOut(BaseModel):
@@ -304,13 +306,13 @@ def deliveries(user: MilkmanUser, db: DB, day: date | None = None) -> Deliveries
         stop.orders.append(StopOrder(
             id=o.id, status=o.status, daily=o.subscription_id is not None, items_total=float(o.items_total),
             lines=[LineOut(brand=i.product.brand, name=i.product.name, size=i.product.size_label,
-                           quantity=i.quantity) for i in o.items]))
+                           quantity=i.quantity, image_url=image_url(i.product.image_path)) for i in o.items]))
         items_total += o.items_total
         for i in o.items:
             total_packets += i.quantity
             p = packets.setdefault(i.product_id, PacketTotal(
                 product_id=i.product_id, brand=i.product.brand, name=i.product.name,
-                size=i.product.size_label, quantity=0))
+                size=i.product.size_label, quantity=0, image_url=image_url(i.product.image_path)))
             p.quantity += i.quantity
     return DeliveriesOut(
         date=day.isoformat(), ordering_open=ordering_open(m.order_cutoff),

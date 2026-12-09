@@ -12,6 +12,7 @@ import { fmtDate, istDate } from "@/lib/format";
 import { motionOk } from "@/lib/motion";
 import { useShop } from "@/lib/shop";
 import { useApi } from "@/lib/useApi";
+import { useDraft } from "@/lib/useDraft";
 
 type Line = { id: number; kind: "topup" | "order" | "refund" | "adjustment"; title: string; note: string | null; tokens: number; created_at: string };
 type Payment = { id: number; amount: number; status: "pending" | "approved" | "rejected"; note: string | null; created_at: string };
@@ -24,6 +25,43 @@ const money = (n: number) =>
 
 const LOW_BALANCE = 150;
 const AMOUNTS = [200, 500, 1000, 2000];
+
+/** Copies text. The clipboard API only exists on https pages, so on plain http it falls back to a hidden text box. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* fall through to the old way */
+  }
+  const box = document.createElement("textarea");
+  box.value = text;
+  box.setAttribute("readonly", "");
+  box.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px"; // 16px stops iPhone zooming in
+  document.body.appendChild(box);
+  box.focus();
+  box.setSelectionRange(0, text.length);
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    document.body.removeChild(box);
+  }
+}
+
+/** One payment link per popular UPI app. "Other" is the standard upi:// link, which Android lets the customer choose for. */
+function upiAppLinks(upiId: string, shop: string, amount: number): { name: string; href: string }[] {
+  const q = `pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(shop)}&am=${amount}&cu=INR`;
+  return [
+    { name: "Google Pay", href: `gpay://upi/pay?${q}` },
+    { name: "PhonePe", href: `phonepe://pay?${q}` },
+    { name: "Paytm", href: `paytmmp://pay?${q}` },
+    { name: "BHIM / other", href: `upi://pay?${q}` },
+  ];
+}
 
 const KIND_ICON: Record<Line["kind"], LucideIcon> = {
   topup: ArrowDownLeft, order: ShoppingBag, refund: RotateCcw, adjustment: SlidersHorizontal,
@@ -117,13 +155,15 @@ function ProofForm({ shop, amount, pending, onSent }: {
 }
 
 export default function WalletPage() {
-  const { notify } = useShop();
+  const { notify, view, setView } = useShop();
   const wallet = useApi<Wallet>("/customer/wallet");
   const w = wallet.data;
-  const [filter, setFilter] = useState<"all" | "in" | "out">("all");
-  const [amount, setAmount] = useState<number>(500);
-  const [custom, setCustom] = useState("");
+  const filter = view.walletFilter;
+  const setFilter = (f: "all" | "in" | "out") => setView({ walletFilter: f });
+  const [amount, setAmount] = useDraft<number>("wallet.amount", 500);
+  const [custom, setCustom] = useDraft<string>("wallet.custom", "");
   const [copied, setCopied] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   const balance = w?.balance ?? 0;
   const level = balance <= 0 ? "empty" : balance < LOW_BALANCE ? "low" : "ok";
@@ -135,19 +175,16 @@ export default function WalletPage() {
 
   const copyUpi = async () => {
     if (!w?.upi_id) return;
-    try {
-      await navigator.clipboard.writeText(w.upi_id);
+    if (await copyText(w.upi_id)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } else {
       notify("Copy did not work. Please type the UPI ID.");
     }
   };
 
-  // Opens the customer's UPI app with the milkman and the amount filled in (works on phones).
-  const upiLink = w?.upi_id && amount > 0
-    ? `upi://pay?pa=${encodeURIComponent(w.upi_id)}&pn=${encodeURIComponent(w.shop_name)}&am=${amount}&cu=INR`
-    : null;
+  // Each button opens one UPI app with the milkman and the amount filled in (works on phones).
+  const upiApps = w?.upi_id && amount > 0 ? upiAppLinks(w.upi_id, w.shop_name, amount) : null;
 
   const shown = useMemo(
     () => (w?.entries ?? []).filter((t) => (filter === "all" ? true : filter === "in" ? t.tokens > 0 : t.tokens < 0)),
@@ -234,13 +271,29 @@ export default function WalletPage() {
                       {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                     </button>
                   </div>
-                  {upiLink && (
-                    <a href={upiLink} className="btn btn-primary mt-4 block w-full py-3.5 text-center text-sm">
-                      Pay ₹{amount.toLocaleString("en-IN")} with your UPI app
-                    </a>
+                  {upiApps && (
+                    <>
+                      <button type="button" onClick={() => setPicking((v) => !v)} aria-expanded={picking}
+                        className="btn btn-primary mt-4 block w-full py-3.5 text-center text-sm">
+                        Pay ₹{amount.toLocaleString("en-IN")} with your UPI app
+                      </button>
+                      {picking && (
+                        <div className="mt-3 rounded-[14px] border-2 border-line p-3">
+                          <p className="px-1 pb-2 text-xs font-bold uppercase tracking-wide text-slate">Choose your app</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            {upiApps.map((a) => (
+                              <a key={a.name} href={a.href}
+                                className="rounded-full border-2 border-line px-3 py-3 text-center text-sm font-bold transition-colors hover:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                                {a.name}
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
                   <p className="mt-3 text-center text-xs text-slate">
-                    The button opens your UPI app on a phone. On a computer, copy the ID and pay from your phone.
+                    Choose your UPI app on a phone. On a computer, copy the ID and pay from your phone.
                   </p>
                 </>
               ) : (

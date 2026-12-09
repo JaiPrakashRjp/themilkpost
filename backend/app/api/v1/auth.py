@@ -70,6 +70,16 @@ def register(data: RegisterIn, db: DB) -> SessionOut:
     )
 
 
+@router.post("/refresh", response_model=SessionOut)
+def refresh(user: CurrentUser) -> SessionOut:
+    """A fresh token for a still-valid one. The app calls it each time it opens, so people who use it stay signed in
+    until they log out."""
+    return SessionOut(
+        access_token=create_access_token(user.id, user.role),
+        user=UserOut(id=user.id, name=user.name, phone=user.phone, role=user.role),
+    )
+
+
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser) -> UserOut:
     return UserOut(id=user.id, name=user.name, phone=user.phone, role=user.role)

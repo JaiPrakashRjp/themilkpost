@@ -3,13 +3,14 @@
 import { MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { PacketArt } from "@/components/PacketArt";
 import { Card, ErrorNote, Loading, Stat, StatusChip, btnGhost, inputCls } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { fmtDate, istDate, rupees } from "@/lib/format";
 import type { OrderStatus } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
-type Line = { brand: string; name: string; size: string; quantity: number };
+type Line = { brand: string; name: string; size: string; quantity: number; image_url: string | null };
 type StopOrder = { id: number; status: OrderStatus; daily: boolean; items_total: number; lines: Line[] };
 type Stop = {
   customer_id: number; name: string; phone: string; address: string | null; route: string | null;
@@ -17,9 +18,18 @@ type Stop = {
 };
 type Deliveries = {
   date: string; ordering_open: boolean; stops: Stop[];
-  packets: { product_id: number; brand: string; name: string; size: string; quantity: number }[];
+  packets: { product_id: number; brand: string; name: string; size: string; quantity: number; image_url: string | null }[];
   total_orders: number; total_packets: number; items_total: number;
 };
+
+/** A small packet picture on a soft tile. The tile is white, so it stands out on the grey rows. */
+function Thumb({ packet, size }: { packet: Line; size: string }) {
+  return (
+    <span className={`grid shrink-0 place-items-center rounded-[12px] p-1.5 ${size} bg-white`}>
+      <PacketArt product={packet} className={`h-full w-full ${packet.image_url ? "mix-blend-multiply" : ""}`} />
+    </span>
+  );
+}
 
 export default function DeliveriesPage() {
   const [day, setDay] = useState(istDate(1));
@@ -81,11 +91,15 @@ export default function DeliveriesPage() {
           {d.packets.length > 0 && (
             <Card className="mt-4">
               <h2 className="text-sm font-extrabold">Load the van</h2>
-              <ul className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 {d.packets.map((p) => (
-                  <li key={p.product_id} className="flex justify-between gap-3 border-b border-line py-1.5">
-                    <span>{p.brand} {p.name} <span className="text-slate">({p.size})</span></span>
-                    <span className="font-extrabold tabular-nums">× {p.quantity}</span>
+                  <li key={p.product_id} className="flex items-center gap-3 rounded-[16px] bg-mist p-2.5 pr-4">
+                    <Thumb packet={p} size="h-16 w-16" />
+                    <span className="min-w-0 flex-1 leading-snug">
+                      <span className="block font-bold">{p.name}</span>
+                      <span className="block text-xs text-slate">{p.brand} · {p.size}</span>
+                    </span>
+                    <span className="font-display text-2xl font-semibold tabular-nums">× {p.quantity}</span>
                   </li>
                 ))}
               </ul>
@@ -129,10 +143,14 @@ export default function DeliveriesPage() {
                             </p>
                             <StatusChip status={o.status} />
                           </div>
-                          <ul className="mt-2 space-y-0.5 text-sm">
+                          <ul className="mt-2 space-y-2 text-sm">
                             {o.lines.map((l, j) => (
-                              <li key={j} className="flex justify-between gap-3">
-                                <span>{l.name} <span className="text-slate">({l.size})</span></span>
+                              <li key={j} className="flex items-center gap-3">
+                                <Thumb packet={l} size="h-12 w-12" />
+                                <span className="min-w-0 flex-1 leading-snug">
+                                  <span className="block font-semibold">{l.name}</span>
+                                  <span className="block text-xs text-slate">{l.size}</span>
+                                </span>
                                 <span className="font-bold tabular-nums">× {l.quantity}</span>
                               </li>
                             ))}

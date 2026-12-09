@@ -1,4 +1,4 @@
-const TOKEN_KEY = "milkman.token";
+export const TOKEN_KEY = "milkman.token";
 
 // Kept in localStorage for now. Moving to an httpOnly cookie is part of the real sign-in (OTP) work.
 export function getToken(): string | null {
@@ -9,10 +9,17 @@ export function getToken(): string | null {
   }
 }
 
+const DRAFT_PREFIX = "milkman.draft.";
+
 export function setToken(token: string | null): void {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+      // Signing out also forgets everything typed but not sent.
+      Object.keys(localStorage).filter((k) => k.startsWith(DRAFT_PREFIX)).forEach((k) => localStorage.removeItem(k));
+    }
   } catch {
     /* storage blocked: the session just won't survive a refresh */
   }

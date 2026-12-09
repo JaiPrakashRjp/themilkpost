@@ -77,7 +77,7 @@ DATABASE_URL=postgresql+psycopg://$DB:$(cat "$DB_PASS_FILE")@localhost:5432/$DB
 APP_ENV=$APP_ENV
 # Signs everyone's login tokens. Keep it secret; changing it signs every user out.
 JWT_SECRET=$JWT
-ACCESS_TOKEN_HOURS=12
+ACCESS_TOKEN_HOURS=720
 # Packet pictures the admin uploads. The pictures that ship with the catalogue are in the code.
 STORAGE_DIR=$DATA
 EOF

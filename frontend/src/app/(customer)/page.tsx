@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Banner } from "@/components/Banner";
 import { CategoryTabs } from "@/components/CategoryTabs";
 import { DailyCard } from "@/components/DailyCard";
@@ -12,10 +12,11 @@ import { useCutoff } from "@/lib/cutoff";
 import { useShop } from "@/lib/shop";
 
 export default function HomePage() {
-  const { home } = useShop();
+  const { home, view, setView } = useShop();
   const cutoff = useCutoff(home.milkman.cutoff, home.milkman.open);
-  const [tab, setTab] = useState("All");
-  const [query, setQuery] = useState("");
+  const { tab, query } = view; // kept while the customer visits other pages
+  const setTab = (t: string) => setView({ tab: t });
+  const setQuery = (q: string) => setView({ query: q });
 
   const products = useMemo(() => {
     const q = query.trim().toLowerCase();
