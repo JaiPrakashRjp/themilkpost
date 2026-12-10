@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import { motionOk } from "@/lib/motion";
 import { useShop } from "@/lib/shop";
 import { Logo } from "./Logo";
+import { NotificationBell } from "./NotificationBell";
 import { MilkmanPicker } from "./MilkmanPicker";
 
 export const NAV = [
@@ -51,6 +52,7 @@ export function Header({ query, onQuery }: { query?: string; onQuery?: (q: strin
 
         <div className="ml-auto flex min-w-0 items-center gap-2">
           <MilkmanPicker />
+          <NotificationBell />
           <button type="button" onClick={openCart} aria-label={`Cart, ${cart.item_count} items`}
             className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-mist">
             <ShoppingBag className="h-5 w-5" />

@@ -12,7 +12,7 @@ from app.core.timeutil import cutoff_label, ordering_open, tomorrow
 from app.models import (
     CartItem, Category, Customer, Milkman, MilkmanProduct, Order, OrderItem, Product, User,
 )
-from app.services import wallet
+from app.services import notify, wallet
 from app.services.media import image_url
 
 
@@ -236,6 +236,8 @@ def cancel_order(db: Session, customer: Customer, order_id: int) -> OrderOut:
                                  "Ask your milkman.")
     wallet.refund_cancelled(db, order)
     order.status = OrderStatus.CANCELLED.value
+    notify.to_milkman(db, order.milkman_id,
+                      f"{customer.user.name} cancelled order #{order.id} ({notify.money(order.items_total)})")
     db.commit()
     return order_out(db, customer, _load_orders(db, customer, 1, order.id)[0])
 
@@ -285,6 +287,7 @@ def place_order(db: Session, customer: Customer) -> OrderOut:
     db.add(order)
     db.flush()
     wallet.spend_on_order(db, customer, order)  # refuses, and nothing is saved, when the tokens run short
+    notify.to_milkman(db, milkman.id, f"New order from {customer.user.name}: {notify.money(items_total)}")
     db.execute(delete(CartItem).where(CartItem.customer_id == customer.id))
     db.commit()
     return order_out(db, customer, _load_orders(db, customer, 1, order.id)[0])
@@ -321,6 +324,8 @@ def change_milkman(db: Session, customer: Customer, milkman_id: int) -> None:
     if not milkman or not milkman.is_active:
         raise HTTPException(404, "That milkman is not available.")
     if milkman.id != customer.milkman_id:
+        notify.to_milkman(db, customer.milkman_id, f"{customer.user.name} moved to another milkman", "/milkman/customers")
+        notify.to_milkman(db, milkman.id, f"{customer.user.name} chose you as their milkman", "/milkman/customers")
         customer.milkman_id = milkman.id
         # Prices and packets differ per milkman, so the old cart no longer applies.
         db.execute(delete(CartItem).where(CartItem.customer_id == customer.id))

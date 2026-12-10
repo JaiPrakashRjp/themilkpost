@@ -8,8 +8,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.constants import PaymentStatus
-from app.models import Customer, PaymentRequest
-from app.services import wallet
+from app.models import Customer, Milkman, PaymentRequest
+from app.services import notify, wallet
 from app.services.media import MAX_PROOF_BYTES, image_kind
 
 MAX_PENDING = 3  # so one customer cannot bury the milkman's list
@@ -32,6 +32,8 @@ def create(db: Session, customer: Customer, amount: Decimal, data: bytes) -> Pay
     request = PaymentRequest(customer_id=customer.id, milkman_id=customer.milkman_id, amount=amount,
                              image=data, image_type=kind[1])
     db.add(request)
+    notify.to_milkman(db, customer.milkman_id,
+                      f"{customer.user.name} sent a payment of {notify.money(amount)} to check", "/milkman/customers")
     return request
 
 
@@ -58,6 +60,8 @@ def approve(db: Session, milkman_id: int, request_id: int, amount: Decimal | Non
     request.decided_at = datetime.now(timezone.utc)
     if credited != request.amount:
         request.reject_reason = f"Customer said ₹{request.amount:.2f}; approved ₹{credited:.2f}"
+    shop = db.get(Milkman, milkman_id).shop_name
+    notify.to_customer(db, request.customer_id, f"{shop} approved your payment: {notify.money(credited)} added to your tokens", "/wallet")
     return request
 
 
@@ -66,4 +70,6 @@ def reject(db: Session, milkman_id: int, request_id: int, reason: str) -> Paymen
     request.status = PaymentStatus.REJECTED.value
     request.reject_reason = reason.strip()
     request.decided_at = datetime.now(timezone.utc)
+    notify.to_customer(db, request.customer_id,
+                       f"Your payment of {notify.money(request.amount)} was not approved: {request.reject_reason}", "/wallet")
     return request

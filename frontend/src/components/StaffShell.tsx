@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { Logo } from "./Logo";
+import { NotificationBell } from "./NotificationBell";
 
 export type NavItem = { href: string; label: string; Icon: LucideIcon };
 
@@ -32,6 +33,7 @@ export function StaffShell({ title, nav, children }: { title: string; nav: NavIt
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden text-sm font-semibold sm:block">{user?.name}</span>
+            <NotificationBell />
             <button type="button" onClick={logout} aria-label="Sign out"
               className="grid h-10 w-10 place-items-center rounded-full bg-mist"><LogOut className="h-5 w-5" /></button>
           </div>

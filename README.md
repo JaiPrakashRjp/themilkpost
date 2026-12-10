@@ -72,6 +72,7 @@ Set `JWT_SECRET` in `backend/.env` first: `python -c "import secrets; print(secr
 - The cart is saved in the database. It empties when the order is placed; "Repeat" refills it at today's prices.
 - Orders keep the price they were placed at. Price changes are kept in `price_history`.
 - The milkman's delivery list shows one stop per household with all its orders listed under it.
+- Notifications: every action tells the person it affects, in both directions (order placed or cancelled, delivered, missed or undone, payment sent, approved or rejected, tokens added or taken back, daily supply started, changed, paused, resumed, placed or skipped, a price or packet changing for something in their cart, the cutoff or UPI ID changing, a sign-up, an address change, the admin switching a shop on or off). The server saves each one in the `notifications` table in the same transaction as the action (`services/notify.py`). The app shows them in the bell with an unread count, and as a banner, beep and flashing tab title when it is open. Real browser notifications need https and the person's permission.
 
 ## Deploying to the server
 

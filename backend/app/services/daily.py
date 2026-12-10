@@ -18,7 +18,7 @@ from app.core.constants import MAX_QTY_PER_ITEM, OrderStatus, SubscriptionStatus
 from app.core.database import SessionLocal, engine
 from app.core.timeutil import first_open_date, now_ist, ordering_closed_for
 from app.models import Customer, Milkman, MilkmanProduct, Order, OrderItem, Product, Subscription, SubscriptionItem
-from app.services import wallet
+from app.services import notify, wallet
 from app.services.media import image_url
 
 log = logging.getLogger("app.daily")
@@ -119,6 +119,7 @@ def save_items(db: Session, customer: Customer, wanted: dict[int, int]) -> None:
     # Locking the customer row keeps two quick taps from creating two supplies.
     db.scalar(select(Customer.id).where(Customer.id == customer.id).with_for_update())
     sub = get(db, customer)
+    before = {i.product_id: i.quantity for i in sub.items} if sub else None
     if not sub:
         sub = Subscription(customer_id=customer.id, start_date=first_open_date(milkman.order_cutoff))
         db.add(sub)
@@ -133,6 +134,10 @@ def save_items(db: Session, customer: Customer, wanted: dict[int, int]) -> None:
             have[pid].quantity = qty
         else:
             sub.items.append(SubscriptionItem(product_id=pid, quantity=qty))
+    if before != wanted:
+        what = ", ".join(f"{q} × {products[pid].name} {products[pid].size_label}" for pid, q in wanted.items())
+        verb = "started a daily supply" if before is None else "changed their daily supply"
+        notify.to_milkman(db, milkman.id, f"{customer.user.name} {verb}: {what}", "/milkman/customers")
     db.commit()
 
 
@@ -143,6 +148,7 @@ def pause(db: Session, customer: Customer, reason: str) -> None:
     sub.status = SubscriptionStatus.PAUSED.value
     sub.pause_reason = reason.strip()
     sub.paused_at = datetime.now(now_ist().tzinfo)
+    notify.to_milkman(db, customer.milkman_id, f"{customer.user.name} paused their daily supply: {sub.pause_reason}", "/milkman/customers")
     db.commit()
 
 
@@ -154,6 +160,7 @@ def resume(db: Session, customer: Customer) -> None:
     sub.status = SubscriptionStatus.ACTIVE.value
     sub.pause_reason = sub.paused_at = sub.last_skipped_on = sub.last_skip_note = None
     sub.start_date = first_open_date(milkman.order_cutoff)  # never a day that already closed while it was paused
+    notify.to_milkman(db, milkman.id, f"{customer.user.name} resumed their daily supply", "/milkman/customers")
     db.commit()
 
 
@@ -177,6 +184,8 @@ def _place_one(db: Session, sub: Subscription, customer: Customer, milkman: Milk
     lines = [(i, prices[i.product_id]) for i in items if _sellable(prices.get(i.product_id), i.product)]
     if not lines:
         _skip(sub, day, "Your milkman no longer sells the packets in your daily supply. Please update it.")
+        notify.to_customer(db, customer.id, sub.last_skip_note, "/daily")
+        notify.to_milkman(db, milkman.id, f"{customer.user.name}'s daily supply was skipped for {day:%d %b}: the packets are no longer sold", "/milkman/customers")
         db.commit()
         return "skipped"
 
@@ -185,6 +194,8 @@ def _place_one(db: Session, sub: Subscription, customer: Customer, milkman: Milk
     if have < total:
         _skip(sub, day, f"Skipped {day.strftime('%d %b')}: it needs ₹{total:.2f} and you have ₹{have:.2f}. "
                         "Add money and your daily supply carries on.")
+        notify.to_customer(db, customer.id, sub.last_skip_note, "/wallet")
+        notify.to_milkman(db, milkman.id, f"{customer.user.name}'s daily supply was skipped for {day:%d %b}: not enough tokens", "/milkman/customers")
         db.commit()
         return "skipped"
 
@@ -196,6 +207,8 @@ def _place_one(db: Session, sub: Subscription, customer: Customer, milkman: Milk
     db.flush()
     wallet.spend_on_order(db, customer, order)
     sub.last_skipped_on = sub.last_skip_note = None
+    notify.to_milkman(db, milkman.id, f"Daily supply order from {customer.user.name}: {notify.money(total)}", "/milkman")
+    notify.to_customer(db, customer.id, f"Your daily order for {day:%d %b} was placed: {notify.money(total)}", "/orders")
     db.commit()
     return "placed"
 

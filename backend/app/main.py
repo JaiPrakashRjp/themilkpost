@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 
-from app.api.v1 import admin, auth, customer, milkman, public
+from app.api.v1 import admin, auth, customer, milkman, notifications, public
 from app.core.config import get_settings
 from app.services import daily
 
@@ -66,7 +66,7 @@ def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
 
 
 API = "/api/v1"
-for router in (auth.router, public.router, customer.router, milkman.router, admin.router):
+for router in (auth.router, public.router, customer.router, milkman.router, admin.router, notifications.router):
     app.include_router(router, prefix=API)
 
 # Pictures that ship with the catalogue (the Nandini packets). Mounted first: the more specific path must win.

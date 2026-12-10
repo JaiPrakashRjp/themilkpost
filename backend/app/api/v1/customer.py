@@ -14,7 +14,7 @@ from app.core.constants import MAX_QTY_PER_ITEM, OrderStatus
 from app.core.timeutil import now_ist
 from app.core.constants import LOW_TOKENS
 from app.models import Milkman, Order, OrderItem, PaymentRequest, WalletEntry
-from app.services import daily, payments, shop, wallet
+from app.services import daily, notify, payments, shop, wallet
 from app.services.media import MAX_PROOF_BYTES
 from app.services.daily import DailyOut
 from app.services.shop import CartOut, MilkmanInfo, OrderOut, ProductOut
@@ -72,7 +72,10 @@ def profile(user: CustomerUser, db: DB) -> ProfileOut:
 @router.patch("/profile", response_model=ProfileOut)
 def update_address(data: AddressIn, user: CustomerUser, db: DB) -> ProfileOut:
     customer = shop.customer_of(db, user)
-    customer.address = data.address.strip() or None
+    new_address = data.address.strip() or None
+    if new_address != customer.address:
+        customer.address = new_address
+        notify.to_milkman(db, customer.milkman_id, f"{user.name} updated their delivery address", "/milkman/customers")
     db.commit()
     return profile(user, db)
 
@@ -175,33 +178,6 @@ def _my_payments(db, customer, limit: int = 10) -> list[PaymentRequest]:
 @router.get("/wallet", response_model=WalletOut)
 def get_wallet(user: CustomerUser, db: DB) -> WalletOut:
     return _wallet_out(db, shop.customer_of(db, user))
-
-
-class ActivityOrder(BaseModel):
-    id: int
-    status: str
-    total: float
-
-
-class ActivityPayment(BaseModel):
-    id: int
-    status: str
-    amount: float
-
-
-class ActivityOut(BaseModel):
-    orders: list[ActivityOrder]  # the latest orders
-    payments: list[ActivityPayment]  # the latest payments sent
-
-
-@router.get("/activity", response_model=ActivityOut)
-def activity(user: CustomerUser, db: DB) -> ActivityOut:
-    """What is new, for the live alerts: the app compares each answer with the last one."""
-    customer = shop.customer_of(db, user)
-    orders = db.scalars(select(Order).where(Order.customer_id == customer.id).order_by(Order.id.desc()).limit(30)).all()
-    return ActivityOut(
-        orders=[ActivityOrder(id=o.id, status=o.status, total=float(o.items_total)) for o in orders],
-        payments=[ActivityPayment(id=p.id, status=p.status, amount=float(p.amount)) for p in _my_payments(db, customer, 20)])
 
 
 # ---- calendar --------------------------------------------------------------------------------------------------

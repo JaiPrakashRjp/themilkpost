@@ -58,8 +58,8 @@ check("customer daily supply loads", client.get(f"{API}/customer/daily", headers
 check("milkman payments to check load", client.get(f"{API}/milkman/payments", headers=milkman).status_code == 200)
 check("milkman calendar loads", client.get(f"{API}/milkman/calendar", headers=milkman).status_code == 200)
 check("milkman deliveries load", client.get(f"{API}/milkman/deliveries", headers=milkman).status_code == 200)
-check("milkman live activity loads", client.get(f"{API}/milkman/activity", headers=milkman).status_code == 200)
-check("customer live activity loads", client.get(f"{API}/customer/activity", headers=customer).status_code == 200)
+check("notifications load", client.get(f"{API}/notifications", headers=customer).status_code == 200)
+check("notifications need a sign-in", client.get(f"{API}/notifications").status_code == 401)
 people = client.get(f"{API}/milkman/customers", headers=milkman).json()
 if people:
     history = client.get(f"{API}/milkman/customers/{people[0]['id']}/history", headers=milkman)

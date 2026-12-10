@@ -13,6 +13,7 @@ from app.core.timeutil import cutoff_label, now_ist, tomorrow
 from app.models import (
     Category, Customer, Milkman, MilkmanProduct, Order, OrderItem, PriceHistory, Product, User, WalletEntry,
 )
+from app.services import notify
 from app.services.media import image_url, save_product_image
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -119,7 +120,10 @@ def set_milkman_active(milkman_id: int, data: ActiveIn, _: AdminUser, db: DB) ->
     m = db.get(Milkman, milkman_id)
     if not m:
         raise HTTPException(404, "Milkman not found.")
-    m.is_active = data.is_active
+    if m.is_active != data.is_active:
+        m.is_active = data.is_active
+        notify.send(db, m.user_id, "Your shop was switched on again by the admin." if m.is_active
+                    else "Your shop was switched off by the admin. Customers cannot order until it is on again.", "/milkman")
     db.commit()
     return {"ok": True}
 

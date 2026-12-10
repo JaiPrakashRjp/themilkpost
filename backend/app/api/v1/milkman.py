@@ -12,10 +12,10 @@ from app.api.deps import DB, MilkmanUser
 from app.core.constants import OrderStatus, WalletKind
 from app.core.timeutil import IST, cutoff_label, ordering_open, tomorrow
 from app.models import (
-    Category, Customer, Milkman, MilkmanProduct, Order, OrderItem, PaymentRequest, PriceHistory, Product,
+    CartItem, Category, Customer, Milkman, MilkmanProduct, Order, OrderItem, PaymentRequest, PriceHistory, Product,
     Subscription, SubscriptionItem, User, WalletEntry,
 )
-from app.services import payments, shop, wallet
+from app.services import notify, payments, shop, wallet
 from app.services.media import image_url
 
 router = APIRouter(prefix="/milkman", tags=["milkman"])
@@ -62,6 +62,7 @@ def get_profile(user: MilkmanUser, db: DB) -> ProfileOut:
 @router.patch("/profile", response_model=ProfileOut)
 def update_profile(data: ProfileIn, user: MilkmanUser, db: DB) -> ProfileOut:
     m = milkman_of(db, user)
+    old_cutoff, old_upi = m.order_cutoff, m.upi_id
     if data.shop_name is not None:
         m.shop_name = data.shop_name.strip()
     if data.address is not None:
@@ -79,6 +80,11 @@ def update_profile(data: ProfileIn, user: MilkmanUser, db: DB) -> ProfileOut:
             raise HTTPException(422, "A time just after midnight would keep ordering closed most of the day. "
                                      "Choose 12:00 AM (midnight, open all day) or a time from 6:00 AM on.")
         m.order_cutoff = chosen
+    for c in db.scalars(select(Customer).where(Customer.milkman_id == m.id, Customer.is_active)):
+        if m.order_cutoff != old_cutoff:
+            notify.send(db, c.user_id, f"{m.shop_name} now takes orders until {cutoff_label(m.order_cutoff)}", "/")
+        if m.upi_id != old_upi:
+            notify.send(db, c.user_id, f"{m.shop_name} changed their UPI ID. Use the new one when you pay.", "/wallet")
     db.commit()
     return _profile(user, m)
 
@@ -121,6 +127,16 @@ def catalog(user: MilkmanUser, db: DB) -> list[CatalogItem]:
             for p, c, mp in rows]
 
 
+def _users_wanting(db, milkman_id: int, product_id: int) -> set[int]:
+    """The customers of this milkman who have the packet in their cart or in their daily supply."""
+    in_cart = select(Customer.user_id).join(CartItem, CartItem.customer_id == Customer.id).where(
+        Customer.milkman_id == milkman_id, CartItem.product_id == product_id)
+    in_daily = (select(Customer.user_id).join(Subscription, Subscription.customer_id == Customer.id)
+                .join(SubscriptionItem, SubscriptionItem.subscription_id == Subscription.id)
+                .where(Customer.milkman_id == milkman_id, SubscriptionItem.product_id == product_id))
+    return set(db.scalars(in_cart)) | set(db.scalars(in_daily))
+
+
 @router.put("/catalog/{product_id}", response_model=CatalogItem)
 def set_catalog_item(product_id: int, data: CatalogIn, user: MilkmanUser, db: DB) -> CatalogItem:
     """Adds a packet to his shop, changes its price, or switches it off. Price changes are kept as history."""
@@ -137,10 +153,18 @@ def set_catalog_item(product_id: int, data: CatalogIn, user: MilkmanUser, db: DB
         db.flush()
         db.add(PriceHistory(milkman_product_id=mp.id, price=data.price, changed_by=user.id))
     else:
+        old_price, was_on = mp.price, mp.is_available
         if mp.price != data.price:
             db.add(PriceHistory(milkman_product_id=mp.id, price=data.price, changed_by=user.id))
         mp.price = data.price
         mp.is_available = data.is_available
+        label = f"{product.name} {product.size_label}"
+        if was_on and not mp.is_available:
+            for uid in _users_wanting(db, m.id, product_id):
+                notify.send(db, uid, f"{label} is no longer available at {m.shop_name}", "/")
+        elif mp.is_available and old_price != data.price:
+            for uid in _users_wanting(db, m.id, product_id):
+                notify.send(db, uid, f"{label} now costs {notify.money(data.price)} (was {notify.money(old_price)}) at {m.shop_name}", "/")
         if "cost_price" in data.model_fields_set:
             mp.cost_price = data.cost_price
     db.commit()
@@ -237,46 +261,6 @@ def customer_history(customer_id: int, user: MilkmanUser, db: DB) -> CustomerHis
                            orders=shop.list_orders(db, c, limit=300))
 
 
-class ActivityOrder(BaseModel):
-    id: int
-    customer: str
-    status: str
-    total: float
-    daily: bool
-
-
-class ActivityPayment(BaseModel):
-    id: int
-    customer: str
-    amount: float
-
-
-class ActivityOut(BaseModel):
-    orders: list[ActivityOrder]  # orders for today and tomorrow, any status
-    payments: list[ActivityPayment]  # payments waiting for him to check
-
-
-@router.get("/activity", response_model=ActivityOut)
-def activity(user: MilkmanUser, db: DB) -> ActivityOut:
-    """What is new, for the live alerts. The app asks every few seconds and compares with the last answer, so this
-    stays small: only the orders for the days he is working on, and the payments still waiting."""
-    m = milkman_of(db, user)
-    today = datetime.now(IST).date()
-    orders = db.execute(
-        select(Order, User.name).join(Customer, Customer.id == Order.customer_id).join(User, User.id == Customer.user_id)
-        .where(Order.milkman_id == m.id, Order.delivery_date.in_([today, today + timedelta(days=1)]))
-        .order_by(Order.id.desc()).limit(200)).all()
-    waiting = db.execute(
-        select(PaymentRequest.id, PaymentRequest.amount, User.name)
-        .join(Customer, Customer.id == PaymentRequest.customer_id).join(User, User.id == Customer.user_id)
-        .where(PaymentRequest.milkman_id == m.id, PaymentRequest.status == "pending")
-        .order_by(PaymentRequest.id.desc()).limit(50)).all()
-    return ActivityOut(
-        orders=[ActivityOrder(id=o.id, customer=name, status=o.status, total=float(o.items_total),
-                              daily=o.subscription_id is not None) for o, name in orders],
-        payments=[ActivityPayment(id=i, customer=name, amount=float(a)) for i, a, name in waiting])
-
-
 class TokensIn(BaseModel):
     # Plus when he has received money, minus to take back a mistake.
     amount: Decimal = Field(ge=-50000, le=50000, max_digits=8, decimal_places=2)
@@ -294,6 +278,11 @@ def add_tokens(customer_id: int, data: TokensIn, user: MilkmanUser, db: DB) -> C
     # Locking the customer row keeps two quick taps from racing the balance check on a correction.
     db.scalar(select(Customer.id).where(Customer.id == c.id).with_for_update())
     wallet.add_tokens(db, c, data.amount, data.note)
+    note = f" ({data.note.strip()})" if data.note and data.note.strip() else ""
+    if data.amount > 0:
+        notify.send(db, c.user_id, f"{m.shop_name} added {notify.money(data.amount)} to your tokens{note}", "/wallet")
+    else:
+        notify.send(db, c.user_id, f"{m.shop_name} took back {notify.money(-data.amount)} from your tokens{note}", "/wallet")
     db.commit()
     return next(x for x in customers(user, db) if x.id == c.id)
 
@@ -394,10 +383,25 @@ def set_order_status(order_id: int, data: StatusIn, user: MilkmanUser, db: DB) -
         raise HTTPException(404, "Order not found.")
     if order.status == OrderStatus.CANCELLED.value:
         raise HTTPException(409, "This order was cancelled.")
+    old = order.status
     wallet.follow_status(db, order, data.status)
     order.status = data.status
+    if old != data.status:
+        notify.to_customer(db, order.customer_id, _status_news(m.shop_name, order, old, data.status), "/orders")
     db.commit()
     return {"ok": True}
+
+
+def _status_news(shop_name: str, order: Order, old: str, new: str) -> str:
+    """What the customer is told when one of their orders changes status (delivered, missed, or undone)."""
+    amount = notify.money(order.items_total)
+    if new == "delivered":
+        return (f"Order #{order.id} was delivered" if old == "placed"
+                else f"Order #{order.id} was delivered after all ({amount} used again)")
+    if new == "missed":
+        return f"Order #{order.id} could not be delivered. {amount} was returned to your tokens."
+    return (f"{shop_name} undid the status of order #{order.id}. It is back to placed"
+            + (f" ({amount} used again)." if old == "missed" else "."))
 
 
 class StopStatusIn(BaseModel):
@@ -414,9 +418,18 @@ def set_stop_status(customer_id: int, data: StopStatusIn, user: MilkmanUser, db:
         Order.status != OrderStatus.CANCELLED.value)).all()
     if not orders:
         raise HTTPException(404, "No orders for this customer on that day.")
+    changed = [o for o in orders if o.status != data.status]
     for o in orders:
         wallet.follow_status(db, o, data.status)
         o.status = data.status
+    if changed:
+        when, n = data.day.strftime("%d %b"), len(changed)
+        text = {
+            "delivered": f"Your milk for {when} was delivered ({n} {'order' if n == 1 else 'orders'}).",
+            "missed": f"Your milk for {when} could not be delivered. The tokens were returned.",
+            "placed": f"{m.shop_name} undid the delivery status for {when}. It is back to placed.",
+        }[data.status]
+        notify.to_customer(db, customer_id, text, "/orders")
     db.commit()
     return {"ok": True, "updated": len(orders)}
 

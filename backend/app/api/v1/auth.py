@@ -6,6 +6,7 @@ from app.api.deps import DB, CurrentUser
 from app.core.constants import Role
 from app.core.security import burn_password_check, create_access_token, hash_password, verify_password
 from app.models import Customer, Milkman, User
+from app.services import notify
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -63,6 +64,7 @@ def register(data: RegisterIn, db: DB) -> SessionOut:
     db.add(user)
     db.flush()
     db.add(Customer(user_id=user.id, milkman_id=milkman.id))
+    notify.to_milkman(db, milkman.id, f"New customer: {user.name} ({user.phone}) signed up with you", "/milkman/customers")
     db.commit()
     return SessionOut(
         access_token=create_access_token(user.id, user.role),

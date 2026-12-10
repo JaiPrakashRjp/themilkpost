@@ -2,7 +2,6 @@
 
 import { IndianRupee, Package, Settings, Truck, Users } from "lucide-react";
 import type { ReactNode } from "react";
-import { LiveAlerts } from "@/components/LiveAlerts";
 import { StaffShell, type NavItem } from "@/components/StaffShell";
 import { RequireRole } from "@/lib/auth";
 
@@ -18,7 +17,6 @@ export default function MilkmanLayout({ children }: { children: ReactNode }) {
   return (
     <RequireRole role="milkman">
       <StaffShell title="Milkman" nav={NAV}>{children}</StaffShell>
-      <LiveAlerts role="milkman" />
     </RequireRole>
   );
 }
