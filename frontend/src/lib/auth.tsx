@@ -107,7 +107,7 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
   }, [ready, user, role, router]);
 
   if (!ready || !user || user.role !== role) {
-    return <div className="grid min-h-screen place-items-center text-sm text-slate">Loading…</div>;
+    return <div className="grid min-h-dvh place-items-center text-sm text-slate">Loading…</div>;
   }
   return <>{children}</>;
 }

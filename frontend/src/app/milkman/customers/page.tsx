@@ -1,6 +1,7 @@
 "use client";
 
-import { Phone } from "lucide-react";
+import { ChevronRight, Phone } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { PaymentsToCheck } from "@/components/PaymentsToCheck";
 import { ErrorNote, Loading, inputCls } from "@/components/ui";
@@ -54,7 +55,9 @@ function Row({ c, onSaved }: { c: Customer; onSaved: (c: Customer) => void }) {
     <li className="rounded-card border border-line p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-extrabold">{c.name}</p>
+          <Link href={`/milkman/customers/${c.id}`} className="inline-flex items-center gap-0.5 font-extrabold underline-offset-4 hover:underline">
+            {c.name} <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
           <a href={`tel:+91${c.phone}`} className="inline-flex items-center gap-1 text-sm text-slate">
             <Phone className="h-3.5 w-3.5" /> {c.phone}
           </a>
@@ -96,7 +99,7 @@ function Row({ c, onSaved }: { c: Customer; onSaved: (c: Customer) => void }) {
 }
 
 export default function CustomersPage() {
-  const customers = useApi<Customer[]>("/milkman/customers");
+  const customers = useApi<Customer[]>("/milkman/customers", { live: true });
   const replace = (saved: Customer) =>
     customers.setData((rows) => rows && rows.map((r) => (r.id === saved.id ? saved : r)));
 

@@ -19,7 +19,7 @@ export function shiftMonth(month: string, by: number): string {
 
 export const thisMonth = () => istDate().slice(0, 7);
 
-/** A month at a glance. Delivered days are filled, missed days are crossed, days still to come are ringed. */
+/** A month at a glance. Delivered days are green with a tick, missed days are red with a cross, days still to come are ringed. */
 export function MonthCalendar({ month, onMonth, marks, selected, onSelect }: {
   month: string;
   onMonth: (month: string) => void;
@@ -60,8 +60,8 @@ export function MonthCalendar({ month, onMonth, marks, selected, onSelect }: {
           const isSelected = selected === date;
           const base = "relative flex aspect-square flex-col items-center justify-center rounded-[12px] border-2 text-sm font-bold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
           const look =
-            mark?.status === "delivered" ? "border-ink bg-ink text-white" :
-            mark?.status === "missed" ? "border-ink bg-white text-ink" :
+            mark?.status === "delivered" ? "border-[#15803d] bg-[#15803d] text-white" :
+            mark?.status === "missed" ? "border-[#dc2626] bg-[#dc2626] text-white" :
             mark?.status === "placed" ? "border-dashed border-ink bg-white text-ink" :
             "border-transparent text-slate hover:bg-mist";
           return (
@@ -79,8 +79,8 @@ export function MonthCalendar({ month, onMonth, marks, selected, onSelect }: {
       </div>
 
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate">
-        <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-ink" /> Delivered</li>
-        <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border-2 border-ink" /> Missed</li>
+        <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-[#15803d]" /> Delivered</li>
+        <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-[#dc2626]" /> Missed</li>
         <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border-2 border-dashed border-ink" /> Coming up</li>
       </ul>
     </section>

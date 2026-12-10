@@ -21,11 +21,11 @@ type Calendar = {
 export default function OrdersPage() {
   const { home, repeatOrder, cancelOrder, openCart, notify, view, setView } = useShop();
   const cutoff = useCutoff(home.milkman.cutoff, home.milkman.open);
-  const orders = useApi<Order[]>("/customer/orders");
+  const orders = useApi<Order[]>("/customer/orders", { live: true });
   const month = view.month ?? thisMonth();
   const setMonth = (m: string) => setView({ month: m });
   const [picked, setPicked] = useState<string | null>(null);
-  const calendar = useApi<Calendar>(`/customer/calendar?month=${month}`);
+  const calendar = useApi<Calendar>(`/customer/calendar?month=${month}`, { live: true });
   const marks = useMemo(() => Object.fromEntries(
     (calendar.data?.days ?? []).map((d) => [d.date, { status: d.status } satisfies DayMark])), [calendar.data]);
   const day = calendar.data?.days.find((d) => d.date === picked);

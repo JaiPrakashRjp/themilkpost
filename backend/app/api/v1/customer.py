@@ -177,6 +177,33 @@ def get_wallet(user: CustomerUser, db: DB) -> WalletOut:
     return _wallet_out(db, shop.customer_of(db, user))
 
 
+class ActivityOrder(BaseModel):
+    id: int
+    status: str
+    total: float
+
+
+class ActivityPayment(BaseModel):
+    id: int
+    status: str
+    amount: float
+
+
+class ActivityOut(BaseModel):
+    orders: list[ActivityOrder]  # the latest orders
+    payments: list[ActivityPayment]  # the latest payments sent
+
+
+@router.get("/activity", response_model=ActivityOut)
+def activity(user: CustomerUser, db: DB) -> ActivityOut:
+    """What is new, for the live alerts: the app compares each answer with the last one."""
+    customer = shop.customer_of(db, user)
+    orders = db.scalars(select(Order).where(Order.customer_id == customer.id).order_by(Order.id.desc()).limit(30)).all()
+    return ActivityOut(
+        orders=[ActivityOrder(id=o.id, status=o.status, total=float(o.items_total)) for o in orders],
+        payments=[ActivityPayment(id=p.id, status=p.status, amount=float(p.amount)) for p in _my_payments(db, customer, 20)])
+
+
 # ---- calendar --------------------------------------------------------------------------------------------------
 
 class DayLine(BaseModel):

@@ -9,13 +9,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import DB, MilkmanUser
-from app.core.constants import OrderStatus
+from app.core.constants import OrderStatus, WalletKind
 from app.core.timeutil import IST, cutoff_label, ordering_open, tomorrow
 from app.models import (
     Category, Customer, Milkman, MilkmanProduct, Order, OrderItem, PaymentRequest, PriceHistory, Product,
-    Subscription, SubscriptionItem, WalletEntry,
+    Subscription, SubscriptionItem, User, WalletEntry,
 )
-from app.services import payments, wallet
+from app.services import payments, shop, wallet
 from app.services.media import image_url
 
 router = APIRouter(prefix="/milkman", tags=["milkman"])
@@ -214,6 +214,67 @@ def edit_customer(customer_id: int, data: CustomerEdit, user: MilkmanUser, db: D
         c.route = data.route.strip() or None
     db.commit()
     return next(x for x in customers(user, db) if x.id == c.id)
+
+
+class CustomerHistory(BaseModel):
+    customer: CustomerOut
+    tokens_used: float  # what his orders have used so far, after tokens returned for missed and cancelled ones
+    orders: list[shop.OrderOut]  # newest first, every status
+
+
+@router.get("/customers/{customer_id}/history", response_model=CustomerHistory)
+def customer_history(customer_id: int, user: MilkmanUser, db: DB) -> CustomerHistory:
+    """One customer: all their orders with him, and the total tokens they have used."""
+    m = milkman_of(db, user)
+    c = db.scalar(select(Customer).options(selectinload(Customer.user))
+                  .where(Customer.id == customer_id, Customer.milkman_id == m.id))
+    if not c:
+        raise HTTPException(404, "Customer not found.")
+    used = -db.scalar(select(func.coalesce(func.sum(WalletEntry.tokens), 0)).where(
+        WalletEntry.customer_id == c.id, WalletEntry.milkman_id == m.id,
+        WalletEntry.kind.in_([WalletKind.ORDER.value, WalletKind.REFUND.value])))
+    return CustomerHistory(customer=next(x for x in customers(user, db) if x.id == c.id), tokens_used=float(used),
+                           orders=shop.list_orders(db, c, limit=300))
+
+
+class ActivityOrder(BaseModel):
+    id: int
+    customer: str
+    status: str
+    total: float
+    daily: bool
+
+
+class ActivityPayment(BaseModel):
+    id: int
+    customer: str
+    amount: float
+
+
+class ActivityOut(BaseModel):
+    orders: list[ActivityOrder]  # orders for today and tomorrow, any status
+    payments: list[ActivityPayment]  # payments waiting for him to check
+
+
+@router.get("/activity", response_model=ActivityOut)
+def activity(user: MilkmanUser, db: DB) -> ActivityOut:
+    """What is new, for the live alerts. The app asks every few seconds and compares with the last answer, so this
+    stays small: only the orders for the days he is working on, and the payments still waiting."""
+    m = milkman_of(db, user)
+    today = datetime.now(IST).date()
+    orders = db.execute(
+        select(Order, User.name).join(Customer, Customer.id == Order.customer_id).join(User, User.id == Customer.user_id)
+        .where(Order.milkman_id == m.id, Order.delivery_date.in_([today, today + timedelta(days=1)]))
+        .order_by(Order.id.desc()).limit(200)).all()
+    waiting = db.execute(
+        select(PaymentRequest.id, PaymentRequest.amount, User.name)
+        .join(Customer, Customer.id == PaymentRequest.customer_id).join(User, User.id == Customer.user_id)
+        .where(PaymentRequest.milkman_id == m.id, PaymentRequest.status == "pending")
+        .order_by(PaymentRequest.id.desc()).limit(50)).all()
+    return ActivityOut(
+        orders=[ActivityOrder(id=o.id, customer=name, status=o.status, total=float(o.items_total),
+                              daily=o.subscription_id is not None) for o, name in orders],
+        payments=[ActivityPayment(id=i, customer=name, amount=float(a)) for i, a, name in waiting])
 
 
 class TokensIn(BaseModel):

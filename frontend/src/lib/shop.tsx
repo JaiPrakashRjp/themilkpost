@@ -167,7 +167,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   if (!value) {
     return (
-      <div className="grid min-h-screen place-items-center px-6 text-center">
+      <div className="grid min-h-dvh place-items-center px-6 text-center">
         {loadError ? (
           <div>
             <p className="font-bold">We couldn&apos;t load your shop</p>

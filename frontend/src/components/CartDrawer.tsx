@@ -119,7 +119,7 @@ export function CartDrawer() {
       <button ref={backdrop} type="button" aria-label="Close cart" onClick={closeCart}
         className="absolute inset-0 bg-black/50" />
       <section ref={panel} role="dialog" aria-modal="true" aria-label="Your cart"
-        className="absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col rounded-t-sheet bg-white md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[440px] md:rounded-none md:rounded-l-sheet">
+        className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-sheet bg-white md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[440px] md:rounded-none md:rounded-l-sheet">
         <header className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 className="font-display text-2xl font-semibold tracking-tight">Your cart</h2>
           <button type="button" onClick={closeCart} aria-label="Close"
@@ -145,7 +145,7 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto px-6 py-4">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-4">
               <p data-cart-item className="mb-3 rounded-full bg-mist px-4 py-2 text-xs font-semibold">
                 Delivery tomorrow morning · {milkman.shop_name}
               </p>

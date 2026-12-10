@@ -4,11 +4,53 @@
 
 html {
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%; /* stops iPhone Safari enlarging text when the phone is turned */
+  text-size-adjust: 100%;
 }
 
 body {
   background: #fff;
   color: #0a0a0a;
+  /* In landscape the notch sits at the side; keep content clear of it. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* iPhone Safari zooms the whole page in when a box with text under 16px is tapped. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Safari adds its own rounded, shadowed look to text boxes; ours is drawn by the classes instead. */
+input[type="text"],
+input[type="tel"],
+input[type="password"],
+input[type="number"],
+input:not([type]),
+textarea {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* A grid with no column count for phones gets one column that may shrink. Without this the column grows to its widest
+   row, and one long name pushes the whole page wider than the screen. The :where() keeps it weaker than any
+   grid-cols-* class, so every layout that sets its own columns is unchanged. */
+@layer base {
+  :where(.grid:not([class*=" grid-cols-"]):not([class^="grid-cols-"])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Taps respond at once: no double-tap-to-zoom delay on buttons and links. */
+button,
+a,
+label,
+summary {
+  touch-action: manipulation;
 }
 
 ::selection {

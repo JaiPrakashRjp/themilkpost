@@ -18,7 +18,7 @@ function Bar() {
   }, { scope: ref });
 
   return (
-    <div ref={ref} className="fixed inset-x-0 bottom-[68px] z-40 px-4 md:hidden">
+    <div ref={ref} className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-40 px-4 md:hidden">
       <button type="button" onClick={openCart}
         className="mx-auto flex w-full max-w-md items-center justify-between rounded-full bg-ink py-3 pl-5 pr-4 text-white shadow-card active:scale-[0.98]">
         <span className="flex items-center gap-3">

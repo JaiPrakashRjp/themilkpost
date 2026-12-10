@@ -33,9 +33,9 @@ function Thumb({ packet, size }: { packet: Line; size: string }) {
 
 export default function DeliveriesPage() {
   const [day, setDay] = useState(istDate(1));
-  const data = useApi<Deliveries>(`/milkman/deliveries?day=${day}`);
+  const data = useApi<Deliveries>(`/milkman/deliveries?day=${day}`, { live: true });
   const [actionError, setActionError] = useState<string | null>(null);
-  const payments = useApi<{ status: string }[]>("/milkman/payments");
+  const payments = useApi<{ status: string }[]>("/milkman/payments", { live: true });
   const waiting = payments.data?.filter((p) => p.status === "pending").length ?? 0;
 
   const mark = async (path: string, body: unknown, method = "POST") => {
@@ -116,7 +116,7 @@ export default function DeliveriesPage() {
                   <li key={s.customer_id} className="rounded-card border border-line p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-base font-extrabold">{s.name}</p>
+                        <Link href={`/milkman/customers/${s.customer_id}`} className="text-base font-extrabold underline-offset-4 hover:underline">{s.name}</Link>
                         <a href={`tel:+91${s.phone}`} className="mt-0.5 inline-flex items-center gap-1 text-sm text-slate">
                           <Phone className="h-3.5 w-3.5" /> {s.phone}
                         </a>

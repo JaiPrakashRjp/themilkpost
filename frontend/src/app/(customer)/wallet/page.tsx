@@ -3,6 +3,7 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ArrowDownLeft, Check, Copy, ImageUp, Info, RotateCcw, ShoppingBag, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { useMemo, useRef, useState } from "react";
 import { Shell } from "@/components/Shell";
 import { Stagger } from "@/components/Stagger";
@@ -53,15 +54,18 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 /** One payment link per popular UPI app. "Other" is the standard upi:// link, which Android lets the customer choose for. */
-function upiAppLinks(upiId: string, shop: string, amount: number): { name: string; href: string }[] {
-  const q = `pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(shop)}&am=${amount}&cu=INR`;
+function upiAppLinks(upiId: string, shop: string, amount: number): { name: string; href: string; logo: string | null }[] {
+  const q = upiQuery(upiId, shop, amount);
   return [
-    { name: "Google Pay", href: `gpay://upi/pay?${q}` },
-    { name: "PhonePe", href: `phonepe://pay?${q}` },
-    { name: "Paytm", href: `paytmmp://pay?${q}` },
-    { name: "BHIM / other", href: `upi://pay?${q}` },
+    { name: "Google Pay", href: `gpay://upi/pay?${q}`, logo: "/pay/googlepay.svg" },
+    { name: "PhonePe", href: `phonepe://pay?${q}`, logo: "/pay/phonepe.svg" },
+    { name: "Paytm", href: `paytmmp://pay?${q}`, logo: "/pay/paytm.svg" },
+    { name: "BHIM / other", href: `upi://pay?${q}`, logo: null }, // no logo file: drawn as a plain UPI badge
   ];
 }
+
+const upiQuery = (upiId: string, shop: string, amount: number) =>
+  `pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(shop)}&am=${amount}&cu=INR`;
 
 const KIND_ICON: Record<Line["kind"], LucideIcon> = {
   topup: ArrowDownLeft, order: ShoppingBag, refund: RotateCcw, adjustment: SlidersHorizontal,
@@ -156,7 +160,7 @@ function ProofForm({ shop, amount, pending, onSent }: {
 
 export default function WalletPage() {
   const { notify, view, setView } = useShop();
-  const wallet = useApi<Wallet>("/customer/wallet");
+  const wallet = useApi<Wallet>("/customer/wallet", { live: true });
   const w = wallet.data;
   const filter = view.walletFilter;
   const setFilter = (f: "all" | "in" | "out") => setView({ walletFilter: f });
@@ -164,6 +168,7 @@ export default function WalletPage() {
   const [custom, setCustom] = useDraft<string>("wallet.custom", "");
   const [copied, setCopied] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   const balance = w?.balance ?? 0;
   const level = balance <= 0 ? "empty" : balance < LOW_BALANCE ? "low" : "ok";
@@ -283,11 +288,37 @@ export default function WalletPage() {
                           <div className="grid grid-cols-2 gap-2">
                             {upiApps.map((a) => (
                               <a key={a.name} href={a.href}
-                                className="rounded-full border-2 border-line px-3 py-3 text-center text-sm font-bold transition-colors hover:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-                                {a.name}
+                                className="flex items-center gap-2.5 rounded-[14px] border-2 border-line px-3 py-2.5 text-sm font-bold transition-colors hover:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-mist p-1.5">
+                                  {a.logo ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={a.logo} alt="" className="h-full w-full object-contain" />
+                                  ) : (
+                                    <span className="text-[11px] font-extrabold tracking-wider">UPI</span>
+                                  )}
+                                </span>
+                                <span className="min-w-0 leading-tight">{a.name}</span>
                               </a>
                             ))}
                           </div>
+                          <p className="mt-3 px-1 text-xs text-slate">
+                            If your app says you can&apos;t pay this way, copy the ID above and send the money from inside
+                            the app, or scan the code below.
+                          </p>
+                          <button type="button" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}
+                            className="mt-2 px-1 text-xs font-bold underline underline-offset-4">
+                            {showQr ? "Hide the QR code" : "Show a QR code to scan"}
+                          </button>
+                          {showQr && (
+                            <div className="mt-3 grid place-items-center rounded-[14px] bg-white p-3">
+                              <QRCodeSVG value={`upi://pay?${upiQuery(w.upi_id, w.shop_name, amount)}`} size={176} level="M"
+                                title={`Pay ${w.shop_name}`} />
+                              <p className="mt-2 text-center text-xs text-slate">
+                                On another phone, open any UPI app and scan this. On this phone, take a screenshot and
+                                choose it from your gallery inside the app.
+                              </p>
+                            </div>
+                          )}
                         </div>
                       )}
                     </>

@@ -58,6 +58,13 @@ check("customer daily supply loads", client.get(f"{API}/customer/daily", headers
 check("milkman payments to check load", client.get(f"{API}/milkman/payments", headers=milkman).status_code == 200)
 check("milkman calendar loads", client.get(f"{API}/milkman/calendar", headers=milkman).status_code == 200)
 check("milkman deliveries load", client.get(f"{API}/milkman/deliveries", headers=milkman).status_code == 200)
+check("milkman live activity loads", client.get(f"{API}/milkman/activity", headers=milkman).status_code == 200)
+check("customer live activity loads", client.get(f"{API}/customer/activity", headers=customer).status_code == 200)
+people = client.get(f"{API}/milkman/customers", headers=milkman).json()
+if people:
+    history = client.get(f"{API}/milkman/customers/{people[0]['id']}/history", headers=milkman)
+    check("a customer's history loads", history.status_code == 200 and "tokens_used" in history.json(), history.text[:120])
+    check("a customer cannot read that history", client.get(f"{API}/milkman/customers/{people[0]['id']}/history", headers=customer).status_code == 403)
 check("milkman catalogue loads", client.get(f"{API}/milkman/catalog", headers=milkman).status_code == 200)
 check("admin overview loads", client.get(f"{API}/admin/overview", headers=admin).status_code == 200)
 check("admin catalogue loads", client.get(f"{API}/admin/products", headers=admin).status_code == 200)

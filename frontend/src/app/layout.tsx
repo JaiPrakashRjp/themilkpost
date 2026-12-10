@@ -23,6 +23,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover", // lets the safe-area spacing work on iPhones with a notch and a home bar
   themeColor: "#ffffff",
 };
 

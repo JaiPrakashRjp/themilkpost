@@ -113,7 +113,7 @@ function Row({ p, onChanged }: { p: Payment; onChanged: (p: Payment) => void }) 
 
 /** Payments customers say they made. Approving adds the tokens; nothing is added before that. */
 export function PaymentsToCheck({ onApproved }: { onApproved?: () => void }) {
-  const list = useApi<Payment[]>("/milkman/payments");
+  const list = useApi<Payment[]>("/milkman/payments", { live: true });
   const pending = list.data?.filter((p) => p.status === "pending") ?? [];
   const recent = list.data?.filter((p) => p.status !== "pending").slice(0, 5) ?? [];
 
