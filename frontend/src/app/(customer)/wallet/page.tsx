@@ -3,7 +3,6 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ArrowDownLeft, Check, Copy, ImageUp, Info, RotateCcw, ShoppingBag, SlidersHorizontal, type LucideIcon } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
 import { useMemo, useRef, useState } from "react";
 import { Shell } from "@/components/Shell";
 import { Stagger } from "@/components/Stagger";
@@ -52,25 +51,6 @@ async function copyText(text: string): Promise<boolean> {
     document.body.removeChild(box);
   }
 }
-
-type UpiApp = { name: string; open: string; oneTap: string; logo: string };
-
-/**
- * The popular UPI apps. `open` only starts the app. `oneTap` also fills in who to pay and how much, but Google Pay,
- * PhonePe and Paytm refuse that for a personal UPI ID ("You can't send money to this person using this method");
- * they accept it only for a business ID. So opening the app is the default, and one-tap is offered separately.
- */
-function upiApps(upiId: string, shop: string, amount: number): UpiApp[] {
-  const q = upiQuery(upiId, shop, amount);
-  return [
-    { name: "Google Pay", open: "gpay://", oneTap: `gpay://upi/pay?${q}`, logo: "/pay/googlepay.svg" },
-    { name: "PhonePe", open: "phonepe://", oneTap: `phonepe://pay?${q}`, logo: "/pay/phonepe.svg" },
-    { name: "Paytm", open: "paytmmp://", oneTap: `paytmmp://pay?${q}`, logo: "/pay/paytm.svg" },
-  ];
-}
-
-const upiQuery = (upiId: string, shop: string, amount: number) =>
-  `pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(shop)}&am=${amount}&cu=INR`;
 
 const KIND_ICON: Record<Line["kind"], LucideIcon> = {
   topup: ArrowDownLeft, order: ShoppingBag, refund: RotateCcw, adjustment: SlidersHorizontal,
@@ -172,9 +152,6 @@ export default function WalletPage() {
   const [amount, setAmount] = useDraft<number>("wallet.amount", 500);
   const [custom, setCustom] = useDraft<string>("wallet.custom", "");
   const [copied, setCopied] = useState(false);
-  const [picking, setPicking] = useState(false);
-  const [showQr, setShowQr] = useState(false);
-  const [oneTap, setOneTap] = useState(false);
 
   const balance = w?.balance ?? 0;
   const level = balance <= 0 ? "empty" : balance < LOW_BALANCE ? "low" : "ok";
@@ -194,8 +171,6 @@ export default function WalletPage() {
     }
   };
 
-  // Each button opens one UPI app with the milkman and the amount filled in (works on phones).
-  const apps = w?.upi_id && amount > 0 ? upiApps(w.upi_id, w.shop_name, amount) : null;
 
   const shown = useMemo(
     () => (w?.entries ?? []).filter((t) => (filter === "all" ? true : filter === "in" ? t.tokens > 0 : t.tokens < 0)),
@@ -282,79 +257,14 @@ export default function WalletPage() {
                       {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                     </button>
                   </div>
-                  {apps && w.upi_id && (
-                    <>
-                      <button type="button" onClick={() => setPicking((v) => !v)} aria-expanded={picking}
-                        className="btn btn-primary mt-4 block w-full py-3.5 text-center text-sm">
-                        Pay ₹{amount.toLocaleString("en-IN")} with your UPI app
-                      </button>
-                      {picking && (
-                        <div className="mt-3 rounded-[14px] border-2 border-line p-3">
-                          <ol className="space-y-1 px-1 text-sm">
-                            <li><b>1.</b> Tap your app. We copy the UPI ID for you and open the app.</li>
-                            <li><b>2.</b> In the app choose <b>Pay to UPI ID</b>, paste it and send <b>₹{amount.toLocaleString("en-IN")}</b>.</li>
-                            <li><b>3.</b> Come back here and upload the screenshot.</li>
-                          </ol>
-                          <div className="mt-3 grid grid-cols-3 gap-2">
-                            {apps.map((a) => (
-                              <a key={a.name} href={a.open} onClick={() => { void copyUpi(); }}
-                                className="flex flex-col items-center gap-1.5 rounded-[14px] border-2 border-line px-2 py-3 text-center text-xs font-bold transition-colors hover:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-                                <span className="grid h-10 w-10 place-items-center rounded-[10px] bg-mist p-2">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={a.logo} alt="" className="h-full w-full object-contain" />
-                                </span>
-                                {a.name}
-                              </a>
-                            ))}
-                          </div>
-                          <p className="mt-3 px-1 text-xs text-slate">
-                            Another UPI app works the same way: open it and pay to the ID above.
-                          </p>
-
-                          <button type="button" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}
-                            className="mt-2 px-1 text-xs font-bold underline underline-offset-4">
-                            {showQr ? "Hide the QR code" : "Show a QR code to scan"}
-                          </button>
-                          {showQr && (
-                            <div className="mt-3 grid place-items-center rounded-[14px] bg-white p-3">
-                              <QRCodeSVG value={`upi://pay?${upiQuery(w.upi_id, w.shop_name, amount)}`} size={176} level="M"
-                                title={`Pay ${w.shop_name}`} />
-                              <p className="mt-2 text-center text-xs text-slate">
-                                On another phone, open any UPI app and scan this. On this phone, take a screenshot and
-                                choose it from your gallery inside the app.
-                              </p>
-                            </div>
-                          )}
-
-                          <div className="mt-2 px-1">
-                            <button type="button" onClick={() => setOneTap((v) => !v)} aria-expanded={oneTap}
-                              className="text-xs font-bold underline underline-offset-4">
-                              {oneTap ? "Hide one-tap pay" : "Try one-tap pay instead"}
-                            </button>
-                            {oneTap && (
-                              <>
-                                <p className="mt-2 text-xs text-slate">
-                                  This fills in the shop and amount for you, but the apps refuse it when the shop&apos;s UPI ID
-                                  is a personal one. If you see &quot;You can&apos;t send money to this person&quot;, use the steps above.
-                                </p>
-                                <div className="mt-2 flex flex-wrap gap-2">
-                                  {apps.map((a) => (
-                                    <a key={a.name} href={a.oneTap}
-                                      className="rounded-full border-2 border-line px-3 py-1.5 text-xs font-bold hover:border-ink">
-                                      {a.name}
-                                    </a>
-                                  ))}
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  )}
-                  <p className="mt-3 text-center text-xs text-slate">
-                    Pay from your UPI app, then upload the screenshot. On a computer, copy the ID or scan the QR code.
-                  </p>
+                  <div className="mt-4 rounded-[14px] border-2 border-line p-4 text-sm">
+                    <p className="font-bold">How to pay</p>
+                    <p className="mt-1 text-slate">
+                      Open your own UPI app (Google Pay, PhonePe, Paytm or any other), choose <b className="text-ink">Pay to UPI ID</b>,
+                      paste the ID above and send <b className="text-ink">₹{amount.toLocaleString("en-IN")}</b>.
+                      Then <b className="text-ink">upload the screenshot below</b>. Your tokens are added when {w.shop_name} approves it.
+                    </p>
+                  </div>
                 </>
               ) : (
                 <p className="mt-5 rounded-[14px] bg-mist p-4 text-sm">
