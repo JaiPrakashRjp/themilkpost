@@ -2,7 +2,10 @@
 
 export type Role = "admin" | "milkman" | "customer";
 
-export type User = { id: number; name: string; phone: string; role: Role };
+export type User = { id: number; name: string; phone: string; role: Role; email: string | null };
+
+/** What the server says after it emails a code: the masked address, and how long to wait before asking again. */
+export type CodeSent = { email: string; expires_minutes: number; resend_after_seconds: number };
 
 export type MilkmanInfo = {
   id: number;

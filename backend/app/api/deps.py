@@ -24,6 +24,9 @@ def current_user(db: DB, authorization: Annotated[str | None, Header()] = None) 
     user = db.get(User, int(payload["sub"]))
     if not user or not user.is_active:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Account is disabled.")
+    # A password reset ends every sign-in made before it.
+    if user.password_changed_at and int(payload.get("iat", 0)) < int(user.password_changed_at.timestamp()):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Your password was changed. Please sign in again.")
     return user
 
 

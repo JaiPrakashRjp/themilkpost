@@ -2,6 +2,7 @@
 
 import { LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
+import { EmailSetup } from "@/components/EmailSetup";
 import { Shell } from "@/components/Shell";
 import { Card, ErrorNote, Field, Loading, PageTitle, btnGhost, btnPrimary, inputCls } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
@@ -46,6 +47,8 @@ export default function ProfilePage() {
             <p className="text-lg font-extrabold">{profile.data.name}</p>
             <p className="text-sm text-slate">+91 {profile.data.phone}</p>
           </Card>
+
+          <EmailSetup />
 
           <Card>
             <Field label="Delivery address" hint="Your milkman uses this to find your door.">

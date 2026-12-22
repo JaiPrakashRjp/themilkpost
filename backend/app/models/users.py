@@ -1,6 +1,6 @@
-from datetime import time
+from datetime import datetime, time
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, String, Time, text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, String, Time, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.constants import Role, sql_in
@@ -20,6 +20,11 @@ class User(Base, CreatedAtMixin):
     phone: Mapped[str] = mapped_column(String(10), unique=True)
     # Empty for accounts that will sign in with an OTP instead of a password.
     password_hash: Mapped[str | None] = mapped_column(String(100))
+    # Only ever a verified address (a code was sent to it and typed back), always in lower case. Codes for
+    # "forgot password" are sent here.
+    email: Mapped[str | None] = mapped_column(String(254), unique=True)
+    # Sign-ins from before this moment stop working, so a reset logs out anyone who had the old password.
+    password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 

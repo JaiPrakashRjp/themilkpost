@@ -174,7 +174,7 @@ server {
     client_max_body_size 5m;
 
     # Sign-in and sign-up: rate limited.
-    location ~ ^/api/v1/auth/(login|register)\$ {
+    location ~ ^/api/v1/auth/(login|register/start|register/verify|forgot|reset|email/start|email/verify)\$ {
         limit_req zone=milkpost_auth burst=10 nodelay;
         limit_req_status 429;
         proxy_pass http://127.0.0.1:$WEB_PORT;

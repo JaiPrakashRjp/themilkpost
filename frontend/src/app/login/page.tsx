@@ -57,6 +57,7 @@ export default function LoginPage() {
         <Field label="Password" className="rv rv-hide">
           <PasswordInput autoComplete="current-password" value={password}
             onChange={(e) => setPassword(e.target.value)} placeholder="Your password" required />
+          <Link href="/forgot" className="mt-2 inline-block text-sm font-bold underline underline-offset-4">Forgot password?</Link>
         </Field>
         {error && <ErrorNote message={error} />}
         <button type="submit" disabled={busy || phone.length !== 10 || !password}

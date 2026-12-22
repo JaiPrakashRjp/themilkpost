@@ -21,11 +21,23 @@ from app.models import User
 
 MIN_PASSWORD = 12
 
+def clean_email(value: str | None) -> str | None:
+    """An optional --email: lower case, and a rough shape check. It counts as verified, since the person running this
+    command is the one vouching for it."""
+    if value is None:
+        return None
+    value = value.strip().lower()
+    if not re.fullmatch(r"[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}", value) or len(value) > 254:
+        raise SystemExit("That email does not look right.")
+    return value
+
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Create an admin account")
     parser.add_argument("--name", required=True)
     parser.add_argument("--phone", required=True, help="10-digit mobile number; it is the login ID")
+    parser.add_argument("--email", help="optional: the email a forgotten-password code is sent to")
     parser.add_argument("--password-stdin", action="store_true", help="read the password from standard input")
     args = parser.parse_args()
 
@@ -51,7 +63,11 @@ def main() -> int:
         if db.scalar(select(User.id).where(User.phone == args.phone)):
             print("This mobile number already has an account.", file=sys.stderr)
             return 1
-        db.add(User(role=Role.ADMIN.value, name=args.name.strip(), phone=args.phone,
+        email = clean_email(args.email)
+        if email and db.scalar(select(User.id).where(User.email == email)):
+            print("This email already belongs to another account.", file=sys.stderr)
+            return 1
+        db.add(User(role=Role.ADMIN.value, name=args.name.strip(), phone=args.phone, email=email,
                     password_hash=hash_password(password)))
         db.commit()
     print(f"Admin created. Sign in with {args.phone} and the password you chose.")

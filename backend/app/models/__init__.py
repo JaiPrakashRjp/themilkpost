@@ -1,3 +1,4 @@
+from app.models.auth_codes import AuthCode
 from app.models.base import Base
 from app.models.catalog import Category, MilkmanProduct, PriceHistory, Product
 from app.models.notifications import Notification
@@ -10,5 +11,5 @@ __all__ = [
     "Base", "User", "Milkman", "Customer",
     "Category", "Product", "MilkmanProduct", "PriceHistory",
     "CartItem", "Order", "OrderItem", "WalletEntry", "PaymentRequest", "Subscription", "SubscriptionItem",
-    "Notification",
+    "Notification", "AuthCode",
 ]

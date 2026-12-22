@@ -22,6 +22,16 @@ class Settings(BaseSettings):
     # Places each active daily supply's order when that day's ordering closes. Switch off to run it by hand.
     daily_supply_enabled: bool = True
 
+    # Outgoing email, for the codes sent at sign-up and for "forgot password". Any SMTP service works (Gmail with an
+    # app password, Brevo, Resend, Amazon SES...). Without a host, development just writes the code in the log and
+    # production refuses to send, so a missing setting is never silent.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""  # e.g. MILKpost <no-reply@jpworks.in>; defaults to smtp_user
+    smtp_security: str = "starttls"  # starttls (port 587), ssl (port 465) or none
+
     # Frontend origins allowed to call the API directly.
     cors_origins: list[str] = ["http://localhost:3000"]
 

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, getToken, setToken, TOKEN_KEY } from "./api";
-import type { Role, User } from "./types";
+import type { CodeSent, Role, User } from "./types";
 
 type Session = { access_token: string; user: User };
 
@@ -11,7 +11,12 @@ type Auth = {
   user: User | null;
   ready: boolean; // false until we know whether a saved session is still valid
   login: (phone: string, password: string) => Promise<User>;
-  register: (data: { name: string; phone: string; password: string; milkman_id: number }) => Promise<User>;
+  /** Step 1 of sign-up: the server emails a code. Nothing is created yet. */
+  startRegister: (data: { name: string; phone: string; email: string; password: string; milkman_id: number }) => Promise<CodeSent>;
+  /** Step 2: the right code creates the account and signs the customer in. */
+  verifyRegister: (email: string, code: string) => Promise<User>;
+  /** Replaces the signed-in person's details, for example after an email is added. */
+  setUser: (user: User) => void;
   logout: () => void;
 };
 
@@ -74,9 +79,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [start],
   );
 
-  const register = useCallback(
-    async (data: { name: string; phone: string; password: string; milkman_id: number }) =>
-      start(await api<Session>("/auth/register", { body: data })),
+  const startRegister = useCallback(
+    (data: { name: string; phone: string; email: string; password: string; milkman_id: number }) =>
+      api<CodeSent>("/auth/register/start", { body: data }),
+    [],
+  );
+
+  const verifyRegister = useCallback(
+    async (email: string, code: string) => start(await api<Session>("/auth/register/verify", { body: { email, code } })),
     [start],
   );
 
@@ -86,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.replace("/login");
   }, [router]);
 
-  return <AuthContext.Provider value={{ user, ready, login, register, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, ready, login, startRegister, verifyRegister, setUser, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): Auth {

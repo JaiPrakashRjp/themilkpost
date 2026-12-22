@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EmailSetup } from "@/components/EmailSetup";
 import { ErrorNote, Loading, Stat } from "@/components/ui";
 import { rupees } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
@@ -41,6 +42,7 @@ export default function AdminOverviewPage() {
           </Link>
         </>
       )}
+      <div className="mt-8 md:max-w-xl"><EmailSetup /></div>
     </>
   );
 }

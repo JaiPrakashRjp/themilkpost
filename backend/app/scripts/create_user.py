@@ -25,6 +25,17 @@ from app.scripts.seed_demo import demo_price
 
 MIN_PASSWORD = {Role.ADMIN: 12, Role.MILKMAN: 8, Role.CUSTOMER: 8}
 
+def clean_email(value: str | None) -> str | None:
+    """An optional --email: lower case, and a rough shape check. It counts as verified, since the person running this
+    command is the one vouching for it."""
+    if value is None:
+        return None
+    value = value.strip().lower()
+    if not re.fullmatch(r"[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}", value) or len(value) > 254:
+        raise SystemExit("That email does not look right.")
+    return value
+
+
 
 def fail(message: str) -> int:
     print(message, file=sys.stderr)
@@ -39,6 +50,7 @@ def main() -> int:
     p.add_argument("--shop", help="milkman only: the shop name")
     p.add_argument("--with-packets", action="store_true", help="milkman only: put every catalogue packet in his shop")
     p.add_argument("--milkman-phone", help="customer only: the mobile number of this customer's milkman")
+    p.add_argument("--email", help="optional: the email a forgotten-password code is sent to")
     p.add_argument("--password-stdin", action="store_true", help="read the password from standard input")
     args = p.parse_args()
     role = Role(args.role)
@@ -75,7 +87,11 @@ def main() -> int:
             if not milkman:
                 return fail(f"No milkman has the mobile number {args.milkman_phone}. Create the milkman first.")
 
-        user = User(role=role.value, name=args.name.strip(), phone=args.phone, password_hash=hash_password(password))
+        email = clean_email(args.email)
+        if email and db.scalar(select(User.id).where(User.email == email)):
+            return fail("This email already belongs to another account.")
+        user = User(role=role.value, name=args.name.strip(), phone=args.phone, email=email,
+                    password_hash=hash_password(password))
         db.add(user)
         db.flush()
         if role is Role.MILKMAN:

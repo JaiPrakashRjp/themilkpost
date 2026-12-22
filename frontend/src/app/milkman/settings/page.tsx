@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EmailSetup } from "@/components/EmailSetup";
 import { Card, ErrorNote, Field, Loading, btnPrimary, inputCls } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
@@ -58,6 +59,8 @@ export default function SettingsPage() {
             <p className="text-lg font-extrabold">{profile.data.name}</p>
             <p className="text-sm text-slate">+91 {profile.data.phone}</p>
           </Card>
+
+          <EmailSetup />
 
           <Card className="space-y-4">
             <Field label="Shop name">
